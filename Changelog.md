@@ -9,6 +9,27 @@ firmware 0.4.x, and older firmware (≤ 0.3.2) no longer works with the new app 
 
 For the reasoning behind individual choices see `docs/DECISIONS.md`; this file only says what changed.
 
+## 0.8.0 — unreleased (2026-11-29)
+
+**App 0.8.0 and firmware 0.8.0, protocol 3:** app 0.8 needs firmware 0.8 and vice versa.
+
+### Sensor ↔ app protocol (breaking)
+- **Protocol 3:** the sensor only sends final takeoff and landing times. Detection confidence, reasons, custom
+  fields and provisional/retracted events are gone, together with their three characteristics.
+
+### Sensor firmware
+- All detection algorithms and the demo mode only report final takeoffs and landings.
+
+### App
+- **Removed:** "More jump details" (the detail sheet, tapping a chart bar, the "?" on uncertain jumps) and the
+  extra CSV columns from the sensor.
+- **Removed:** the separate detection algorithm section; the algorithm name is now listed under device info on
+  the sensor page.
+- **Fixed:** after charging, the battery time remaining goes back to "unknown" instead of showing an old estimate.
+- **Fixed:** reconnecting while the old connection was still closing could fail.
+- **Fixed:** in the CSV export, a routine start/stop row at the same time as a jump could end up in the wrong place.
+- **Fixed:** an invalid stored chart window is reset to 1 min.
+
 ## 0.7.1 — unreleased (2026-11-27)
 
 **Firmware 0.7.1** (same protocol 2); the app version is not bumped yet.

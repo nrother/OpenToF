@@ -1,6 +1,6 @@
 // ============================================================================
 // StaLtaJumpDetector -- causal STA/LTA (short-term/long-term energy ratio) jump
-// detector, fusing accelerometer + gyroscope. Algorithm interface v1.
+// detector, fusing accelerometer + gyroscope.
 //
 // Port of src/opentof_research/detectors/stalta.py (batch-3 parameters, see
 // experiments/batch3_mg24/stalta.py and README.md): 96/98 real jumps matched on
@@ -14,10 +14,8 @@
 // kEnterThresh, takeoff when it falls back through kExitThresh; a refractory
 // debounce (kMinContactS / kMinFlightS) suppresses ringdown chatter.
 //
-// Interface v1 usage: every event is reported once, as FINAL, at the sample where
-// the threshold is crossed (no provisional stage: there is nothing to refine), with
-// no confidence, reasons or custom fields. Events the firmware would drop are never
-// sent: landings only after a reported takeoff, takeoffs only while on the bed.
+// Every event is reported once, at the sample where the threshold is crossed. Events the
+// firmware would drop are never sent: landings only after a reported takeoff, takeoffs only while on the bed.
 //
 // Sample rate: every time constant is in seconds via s.dt (alpha = dt/tau,
 // linearized; dt << tau at 285-833 samples/s), so the real ~285 samples/s with
@@ -78,7 +76,7 @@ class StaLtaJumpDetector : public JumpDetector {
         _secondsSinceLastEvent = 0.0f;
         _haveLastEvent = true;
         if (_inAirReported) {                 // a landing needs a reported takeoff
-          landing(s.timeUs, STAGE_FINAL);
+          landing(s.timeUs);
           _inAirReported = false;
         }
       }
@@ -87,7 +85,7 @@ class StaLtaJumpDetector : public JumpDetector {
         _onBed = false;
         _secondsSinceLastEvent = 0.0f;
         if (!_inAirReported) {                // always true here; kept symmetric with landing
-          takeoff(s.timeUs, STAGE_FINAL);
+          takeoff(s.timeUs);
           _inAirReported = true;
         }
       }

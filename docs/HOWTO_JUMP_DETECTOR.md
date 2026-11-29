@@ -6,16 +6,11 @@ timestamp in µs). It reports with:
 
 | Call | Meaning |
 |---|---|
-| `takeoff(timeUs)` / `landing(timeUs)` | Simple form: one final event, no extras |
-| `takeoff(timeUs, stage, info)` / `landing(timeUs, stage, info)` | `STAGE_PROVISIONAL` or `STAGE_FINAL`, with an optional `EventInfo` |
-| `retractTakeoff()` / `retractLanding()` | Withdraw the current provisional event |
+| `takeoff(timeUs)` / `landing(timeUs)` | One final event; there are no estimates to correct or withdraw later |
 
 - `timeUs` is when it physically happened on the sample clock: backdate it if you notice late, or put it slightly
   ahead for a predicted takeoff.
-- `EventInfo` holds `confidence` (0–100), `reasons` (bit mask) and custom fields added with
-  `addU8()`/`addI16()`/… in the order declared in `fieldsJson()`.
-- Optional overrides: `name()` (shown as Software Revision), `imuProfile()` (416 Hz / ±8 g or 833 Hz / ±16 g),
-  `fieldsJson()`, `reasonsJson()`, `confidenceKind()`.
+- Optional overrides: `name()` (shown as Software Revision), `imuProfile()` (416 Hz / ±8 g or 833 Hz / ±16 g).
 - `onSample()` runs a few hundred times per second: no `delay()`, no serial printing.
 
 How to select and build an algorithm is in [`firmware/README.md`](../firmware/README.md).

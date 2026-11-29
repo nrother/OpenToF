@@ -1,7 +1,7 @@
 // ============================================================================
 // AzPipelineJumpDetector -- causal/online port of the az-only pipeline described in
 // docs/reference/batch3/opentof-az-verarbeitungspipeline-zur-sprungerkennung.md, following
-// that document's own "Implementierungshinweise für den MGM240S". Algorithm interface v1.
+// that document's own "Implementierungshinweise für den MGM240S".
 //   - filtfilt -> a one-sided 4th-order Butterworth (5 Hz), forward only.
 //   - find_peaks (whole contact block) -> "track the last sample where az, after a
 //     minimum, again exceeds a threshold" -- a causal proxy for the 2nd maximum.
@@ -12,7 +12,7 @@
 // error -- the weakest of the real-time options; kept as a documented comparison
 // baseline. **Prefer BedCycleJumpDetector.h (or StaLtaJumpDetector.h).**
 //
-// Interface v1 usage: FINAL events only, no confidence/reasons/fields. The landing
+// Final events only. The landing
 // is reported when a candidate is confirmed (backdated to the candidate + 33 ms), the
 // takeoff once the contact is confirmed over (backdated to the 2nd-max candidate,
 // typically ~100 ms later -- within the 200 ms deadline). Events the firmware would
@@ -111,7 +111,7 @@ class AzPipelineJumpDetector : public JumpDetector {
         } else if (fabsf(a) > kDetectThreshG) {
           // Confirmed contact: report the candidate's time (backdated) + 33 ms.
           if (_inAirReported) {
-            landing(_landingCandidateUs + kLandingCorrectionUs, STAGE_FINAL);
+            landing(_landingCandidateUs + kLandingCorrectionUs);
             _inAirReported = false;
           }
           _inContact = true;
@@ -137,7 +137,7 @@ class AzPipelineJumpDetector : public JumpDetector {
         _quietSinceS += s.dt;
         if (_quietSinceS >= kConfirmS) {
           if (_haveTakeoffCandidate && !_inAirReported) {
-            takeoff(_takeoffCandidateUs, STAGE_FINAL);
+            takeoff(_takeoffCandidateUs);
             _inAirReported = true;
           }
           _inContact = false;

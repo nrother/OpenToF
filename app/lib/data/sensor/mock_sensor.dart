@@ -1,19 +1,16 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import '../../domain/algorithm_metadata.dart';
 import '../../domain/sensor_events.dart';
 import '../../domain/sensor_health.dart';
 import 'sensor.dart';
 
 /// Debug-only simulated sensor. Never selected in release builds.
 ///
-/// Speaks protocol 2 like the real firmware's demo mode: takeoff and landing
+/// Speaks protocol 3 like the real firmware's demo mode: takeoff and landing
 /// events on its own device clock, sharing a jump id per jump. [emitJump]
-/// sends final events right away; [startBouncing] sends each event as a
-/// provisional estimate followed by the final one, with confidence, an
-/// occasional reason bit, two intensity fields, and now and then a false
-/// landing that is retracted. [restart] simulates a sensor reboot.
+/// sends one jump right away, [startBouncing] keeps jumping like a gymnast.
+/// [restart] simulates a sensor reboot.
 class MockSensor implements Sensor {
   MockSensor({
     this.id = 'mock-1',
@@ -24,12 +21,6 @@ class MockSensor implements Sensor {
        _random = math.Random(seed) {
     _epoch = _clock();
   }
-
-  static const fieldsJson =
-      '[{"id":"pi","name":"Push-off intensity","t":"u8","on":"T","rel":true,'
-      '"na":255},{"id":"li","name":"Landing intensity","t":"u8","on":"L",'
-      '"rel":true,"na":255}]';
-  static const reasonsJson = '["mock: simulated uncertainty"]';
 
   @override
   final String id;
@@ -58,7 +49,6 @@ class MockSensor implements Sensor {
   int _lastEventMs = 0;
 
   Timer? _bounceTimer;
-  final List<Timer> _pending = [];
   bool _inAir = false;
 
   @override
@@ -139,82 +129,41 @@ class MockSensor implements Sensor {
     softwareRevision: 'MockJumpDetector',
   );
 
-  @override
-  Future<AlgorithmMetadata> readAlgorithmMetadata() async =>
-      AlgorithmMetadata.parse(
-        fieldsJson: fieldsJson,
-        reasonsJson: reasonsJson,
-        confidenceKind: 'heuristic',
-      );
-
   // ---- Simulation controls (debug UI / tests) ----
 
-  /// Emits one complete jump immediately: final takeoff, then final landing.
-  /// Contact time is measured from the previous landing (unknown for the
-  /// first jump).
-  void emitJump({
-    int? flightMs,
-    int? contactMs,
-    int confidence = 90,
-    int reasons = 0,
-  }) {
-    emitTakeoff(contactMs: contactMs, confidence: confidence);
-    emitLanding(flightMs: flightMs, confidence: confidence, reasons: reasons);
+  /// Emits one complete jump immediately: takeoff, then landing. Contact
+  /// time is measured from the previous landing (unknown for the first jump).
+  void emitJump({int? flightMs, int? contactMs}) {
+    emitTakeoff(contactMs: contactMs);
+    emitLanding(flightMs: flightMs);
   }
 
-  /// Starts a new jump (or finalizes the current provisional takeoff when
-  /// [stage] is final and [newJump] is false).
-  void emitTakeoff({
-    int? contactMs,
-    JumpEventStage stage = JumpEventStage.finalized,
-    bool newJump = true,
-    int? confidence = 90,
-    int reasons = 0,
-  }) {
-    if (newJump) {
-      _jumpId = (_jumpId + 1) & 0xFFFF;
-      final last = _lastLandingMs;
-      _takeoffMs = last == null
-          ? math.max(_nowMs(), _lastEventMs)
-          : last + (contactMs ?? 150 + _random.nextInt(100));
-    }
-    _send(JumpEventType.takeoff, stage, _takeoffMs!, confidence, reasons, [
-      stage == JumpEventStage.finalized ? 60 + _random.nextInt(170) : 255,
-    ]);
+  /// Starts a new jump [contactMs] after the previous landing (random if
+  /// null; now for the first jump).
+  void emitTakeoff({int? contactMs}) {
+    _jumpId = (_jumpId + 1) & 0xFFFF;
+    final last = _lastLandingMs;
+    _takeoffMs = last == null
+        ? math.max(_nowMs(), _lastEventMs)
+        : last + (contactMs ?? 150 + _random.nextInt(100));
+    _send(JumpEventType.takeoff, _takeoffMs!);
   }
 
-  /// Lands the current jump ([flightMs] after its takeoff).
-  void emitLanding({
-    int? flightMs,
-    JumpEventStage stage = JumpEventStage.finalized,
-    int? confidence = 90,
-    int reasons = 0,
-  }) {
+  /// Lands the current jump [flightMs] after its takeoff (random if null).
+  void emitLanding({int? flightMs}) {
     final takeoff = _takeoffMs;
     if (takeoff == null) return;
     final landing = takeoff + (flightMs ?? 1000 + _random.nextInt(600));
+    _takeoffMs = null;
     _lastLandingMs = landing;
-    _send(JumpEventType.landing, stage, landing, confidence, reasons, [
-      stage == JumpEventStage.finalized ? 60 + _random.nextInt(170) : 255,
-    ]);
+    _send(JumpEventType.landing, landing);
   }
-
-  /// Withdraws the current provisional landing.
-  void retractLanding() => _send(
-    JumpEventType.landing,
-    JumpEventStage.retracted,
-    0,
-    null,
-    0,
-    const [],
-  );
 
   /// Consumes a jump id without sending anything (a jump the app never
   /// hears of): the next jump shows a gap.
   void dropNextJump() => _jumpId = (_jumpId + 1) & 0xFFFF;
 
-  /// Continuously bounces like a gymnast, two-stage: contact, takeoff,
-  /// flight, landing...
+  /// Continuously bounces like a gymnast: contact, takeoff, flight, landing...
   void startBouncing() {
     if (_bounceTimer != null) return;
     _bounceTimer = Timer(Duration.zero, _bounceStep);
@@ -223,96 +172,42 @@ class MockSensor implements Sensor {
   void stopBouncing() {
     _bounceTimer?.cancel();
     _bounceTimer = null;
-    for (final t in _pending) {
-      t.cancel();
-    }
-    _pending.clear();
     _inAir = false;
   }
 
-  void _later(int ms, void Function() f) =>
-      _pending.add(Timer(Duration(milliseconds: ms), f));
-
   void _bounceStep() {
     if (_bounceTimer == null) return;
-    _pending.removeWhere((t) => !t.isActive);
     final int wait;
     if (_inAir) {
-      final flight = 1000 + _random.nextInt(600);
-      final lowConfidence = _random.nextInt(10) == 0;
+      final takeoff = _takeoffMs;
       emitLanding(
-        flightMs: flight,
-        stage: JumpEventStage.provisional,
-        confidence: 50 + _random.nextInt(30),
+        flightMs: takeoff == null ? null : math.max(0, _nowMs() - takeoff),
       );
-      final landingMs = _lastLandingMs!;
-      _later(30 + _random.nextInt(90), () {
-        _lastLandingMs = landingMs;
-        _send(
-          JumpEventType.landing,
-          JumpEventStage.finalized,
-          landingMs,
-          lowConfidence ? 30 + _random.nextInt(20) : 80 + _random.nextInt(21),
-          lowConfidence ? 1 : 0,
-          [60 + _random.nextInt(170)],
-        );
-      });
-      _inAir = false;
       wait = 150 + _random.nextInt(100); // bed contact
     } else {
+      final last = _lastLandingMs;
+      // Contact and flight are the real times since the last event, so the
+      // device clock stays in step with the phone's.
       emitTakeoff(
-        stage: JumpEventStage.provisional,
-        confidence: 50 + _random.nextInt(30),
+        contactMs: last == null ? null : math.max(0, _nowMs() - last),
       );
-      _later(
-        80 + _random.nextInt(30),
-        () => emitTakeoff(
-          stage: JumpEventStage.finalized,
-          newJump: false,
-          confidence: 80 + _random.nextInt(21),
-        ),
-      );
-      _inAir = true;
       wait = 1000 + _random.nextInt(600); // flight
-      if (_random.nextInt(15) == 0) {
-        _later(wait ~/ 2, () {
-          _send(
-            JumpEventType.landing,
-            JumpEventStage.provisional,
-            _takeoffMs! + wait ~/ 2,
-            20 + _random.nextInt(30),
-            0,
-            const [255],
-          );
-        });
-        _later(wait ~/ 2 + 60, retractLanding);
-      }
     }
+    _inAir = !_inAir;
     _bounceTimer = Timer(Duration(milliseconds: wait), _bounceStep);
   }
 
   int _nowMs() => _clock().difference(_epoch).inMilliseconds;
 
-  void _send(
-    JumpEventType type,
-    JumpEventStage stage,
-    int deviceTimeMs,
-    int? confidence,
-    int reasons,
-    List<int> extras,
-  ) {
+  void _send(JumpEventType type, int deviceTimeMs) {
     if (deviceTimeMs > _lastEventMs) _lastEventMs = deviceTimeMs;
     if (_current != SensorConnectionState.connected) return; // lost
     _events.add(
       JumpEvent(
         jumpId: _jumpId,
         type: type,
-        stage: stage,
         deviceTimeMs: deviceTimeMs,
         receivedAt: _clock(),
-        confidence: confidence,
-        reasons: reasons,
-        extras: extras,
       ),
     );
   }

@@ -21,19 +21,11 @@ DIS_CHECK(MODEL_NUMBER);
 
 // ---- Jump service ----
 static BLEService jumpService(UUID_JUMP_SERVICE);
-static const int EVENT_FIXED_BYTES = 10;
-static const int META_MAX_BYTES = 512;  // longest value a BLE attribute can hold
-static BLECharacteristic eventChar(UUID_EVENT, BLENotify, EVENT_FIXED_BYTES + EVENT_EXTRAS_MAX,
-                                   false);
-static BLECharacteristic fieldsChar(UUID_FIELDS, BLERead, META_MAX_BYTES, false);
-static BLECharacteristic reasonsChar(UUID_REASONS, BLERead, META_MAX_BYTES, false);
-static BLECharacteristic confidenceKindChar(UUID_CONFIDENCE_KIND, BLERead, META_MAX_BYTES, false);
+static const int EVENT_BYTES = 8;
+static BLECharacteristic eventChar(UUID_EVENT, BLENotify, EVENT_BYTES, false);
 static BLECharacteristic nameChar(UUID_NAME, BLERead | BLEWrite, NAME_MAX_BYTES, false);
 static BLECharacteristic healthChar(UUID_HEALTH, BLERead | BLENotify, HEALTH_BYTES, false);
 static BLEDescriptor eventDescription(SIG_DESC_USER_DESCRIPTION, DESC_EVENT);
-static BLEDescriptor fieldsDescription(SIG_DESC_USER_DESCRIPTION, DESC_FIELDS);
-static BLEDescriptor reasonsDescription(SIG_DESC_USER_DESCRIPTION, DESC_REASONS);
-static BLEDescriptor confidenceKindDescription(SIG_DESC_USER_DESCRIPTION, DESC_CONFIDENCE_KIND);
 static BLEDescriptor nameDescription(SIG_DESC_USER_DESCRIPTION, DESC_NAME);
 static BLEDescriptor healthDescription(SIG_DESC_USER_DESCRIPTION, DESC_HEALTH);
 
@@ -61,41 +53,16 @@ static void putU32LE(uint8_t* p, uint32_t v) {
   p[3] = (uint8_t)(v >> 24);
 }
 
-// Event `kind` byte: bit 0 = landing, bits 1..2 = stage.
-static const uint8_t EVENT_STAGE_PROVISIONAL = 0;
-static const uint8_t EVENT_STAGE_FINAL = 1;
-static const uint8_t EVENT_STAGE_RETRACTED = 2;
-
-// Sends one event notification. Dropped by the stack if nobody is subscribed
-static void bleNotifyEvent(uint16_t jumpId, bool landing, uint8_t stage, uint32_t timeMs,
-                           const EventInfo& info) {
-  uint8_t payload[EVENT_FIXED_BYTES + EVENT_EXTRAS_MAX];
+// Sends one event notification (all events are final). Dropped by the stack if nobody is
+// subscribed. Payload: proto u8, jump_id u16, kind u8 (bit 0: 0 takeoff, 1 landing), t_ms u32.
+static void bleNotifyEvent(uint16_t jumpId, bool landing, uint32_t timeMs) {
+  uint8_t payload[EVENT_BYTES];
   payload[0] = PROTOCOL_VERSION;
   payload[1] = (uint8_t)jumpId;
   payload[2] = (uint8_t)(jumpId >> 8);
-  payload[3] = (uint8_t)((landing ? 1 : 0) | (stage << 1));
+  payload[3] = landing ? 1 : 0;
   putU32LE(payload + 4, timeMs);
-  payload[8] = info.confidence;
-  payload[9] = info.reasons;
-  const uint8_t n = info.extrasLen <= EVENT_EXTRAS_MAX ? info.extrasLen : EVENT_EXTRAS_MAX;
-  memcpy(payload + EVENT_FIXED_BYTES, info.extras, n);
-  eventChar.writeValue(payload, EVENT_FIXED_BYTES + n);
-}
-
-// Publishes an algorithm description string, cut to META_MAX_BYTES.
-static void setMetaString(BLECharacteristic& c, const char* label, const char* text) {
-  size_t len = strlen(text);
-  if (len > (size_t)META_MAX_BYTES) {
-    LOG(String(label) + " is longer than 512 bytes, truncated");
-    len = META_MAX_BYTES;
-  }
-  // With the default MTU a long read fetches 22-byte pieces. ArduinoBLE answers a read at
-  // offset == length with an error instead of an empty value, which can fail the whole long
-  // read when the length is an exact multiple of 22, so pad with a (JSON-neutral) space.
-  static uint8_t buf[META_MAX_BYTES];
-  memcpy(buf, text, len);
-  if (len > 0 && len % 22 == 0 && len < (size_t)META_MAX_BYTES) buf[len++] = ' ';
-  c.writeValue(buf, len);
+  eventChar.writeValue(payload, EVENT_BYTES);
 }
 
 static void bleSetBatteryLevel(uint8_t percent) { batteryLevelChar.writeValue(percent); }
@@ -139,9 +106,8 @@ static void onDisconnected(BLEDevice central) {
 }
 
 // Starts the BLE stack and registers all services.
-// `algorithm` (the active jump detector or the demo) is described over BLE: its name as the
-// Software Revision String (cut to DIS_STRING_MAX bytes), its field/reason/confidence strings in
-// the Fields, Reasons and Confidence kind characteristics. Returns false if the stack fails to start.
+// `algorithm` (the active jump detector or the demo) is described over BLE by its name, the
+// Software Revision String (cut to DIS_STRING_MAX bytes). Returns false if the stack fails to start.
 // Advertising starts with bleStartAdvertising().
 static bool bleBegin(const TransitionSource& algorithm) {
   if (!BLE.begin()) return false;
@@ -154,16 +120,10 @@ static bool bleBegin(const TransitionSource& algorithm) {
 
   // Descriptors must be attached before the service is added.
   eventChar.addDescriptor(eventDescription);
-  fieldsChar.addDescriptor(fieldsDescription);
-  reasonsChar.addDescriptor(reasonsDescription);
-  confidenceKindChar.addDescriptor(confidenceKindDescription);
   nameChar.addDescriptor(nameDescription);
   healthChar.addDescriptor(healthDescription);
 
   jumpService.addCharacteristic(eventChar);
-  jumpService.addCharacteristic(fieldsChar);
-  jumpService.addCharacteristic(reasonsChar);
-  jumpService.addCharacteristic(confidenceKindChar);
   jumpService.addCharacteristic(nameChar);
   jumpService.addCharacteristic(healthChar);
 
@@ -182,10 +142,6 @@ static bool bleBegin(const TransitionSource& algorithm) {
 
   nameChar.writeValue((const uint8_t*)deviceName, strlen(deviceName));
   nameChar.setEventHandler(BLEWritten, onNameWritten);
-
-  setMetaString(fieldsChar, "fieldsJson", algorithm.fieldsJson());
-  setMetaString(reasonsChar, "reasonsJson", algorithm.reasonsJson());
-  setMetaString(confidenceKindChar, "confidenceKind", algorithm.confidenceKind());
 
   manufacturerNameChar.writeValue(MANUFACTURER_NAME);
   modelNumberChar.writeValue(MODEL_NUMBER);

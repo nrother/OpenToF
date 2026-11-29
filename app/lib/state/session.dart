@@ -3,115 +3,22 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/sensor/sensor.dart';
-import '../domain/algorithm_metadata.dart';
 import '../domain/battery_estimator.dart';
 import '../domain/chart_event.dart';
 import '../domain/jump.dart';
 import '../domain/jump_assembler.dart';
 import '../domain/routine.dart';
 import '../domain/sensor_events.dart';
-import '../domain/sensor_health.dart';
+import '../domain/timeline.dart';
 import 'providers.dart';
+import 'session_state.dart';
 
-class SessionState {
-  const SessionState({
-    this.connection = SensorConnectionState.disconnected,
-    this.batteryLevel,
-    this.batteryRemaining,
-    this.lastJump,
-    this.history = const [],
-    this.routine = RoutineState.idle,
-    this.deviceName,
-    this.deviceInfo,
-    this.events = const [],
-    this.chartFrozenAt,
-    this.algorithm = AlgorithmMetadata.none,
-    this.protocolMismatch = false,
-    this.health,
-  });
+export 'session_state.dart';
 
-  final SensorConnectionState connection;
-  final int? batteryLevel;
-  final Duration? batteryRemaining;
-  final Jump? lastJump;
-
-  /// Recent jumps for the rolling chart (pruned to [SessionController.maxHistory]).
-  final List<Jump> history;
-
-  /// The plausible jump before [lastJump] (for the flight-time change), or
-  /// null if there is none in [history].
-  Jump? get previousJump {
-    final last = lastJump;
-    if (last == null) return null;
-    final i = history.lastIndexWhere((j) => j.serial == last.serial);
-    return i > 0 ? history[i - 1] : null;
-  }
-
-  final RoutineState routine;
-  final String? deviceName;
-
-  /// Device Information Service fields, re-read on every connection. Null
-  /// until the first successful read.
-  final DeviceInfo? deviceInfo;
-
-  /// Sensor connect/disconnect markers for the chart (pruned like [history]).
-  final List<ChartEvent> events;
-
-  /// Non-null while the chart view is paused: the time its window ends at.
-  final DateTime? chartFrozenAt;
-
-  /// What the sensor's algorithm reports per event (re-read on connect).
-  final AlgorithmMetadata algorithm;
-
-  /// The connected sensor sends events in a protocol version this app does
-  /// not understand. Cleared on disconnect or when a supported event arrives.
-  final bool protocolMismatch;
-
-  /// Latest device health while connected; null otherwise (or if the
-  /// firmware does not publish it).
-  final SensorHealth? health;
-
-  SessionState copyWith({
-    SensorConnectionState? connection,
-    int? batteryLevel,
-    Duration? batteryRemaining,
-    Jump? lastJump,
-    bool clearLastJump = false,
-    List<Jump>? history,
-    RoutineState? routine,
-    String? deviceName,
-    DeviceInfo? deviceInfo,
-    List<ChartEvent>? events,
-    DateTime? chartFrozenAt,
-    bool clearChartFrozen = false,
-    AlgorithmMetadata? algorithm,
-    bool? protocolMismatch,
-    SensorHealth? health,
-    bool clearHealth = false,
-  }) => SessionState(
-    connection: connection ?? this.connection,
-    batteryLevel: batteryLevel ?? this.batteryLevel,
-    batteryRemaining: batteryRemaining ?? this.batteryRemaining,
-    lastJump: clearLastJump ? null : (lastJump ?? this.lastJump),
-    history: history ?? this.history,
-    routine: routine ?? this.routine,
-    deviceName: deviceName ?? this.deviceName,
-    deviceInfo: deviceInfo ?? this.deviceInfo,
-    events: events ?? this.events,
-    chartFrozenAt: clearChartFrozen
-        ? null
-        : (chartFrozenAt ?? this.chartFrozenAt),
-    algorithm: algorithm ?? this.algorithm,
-    protocolMismatch: protocolMismatch ?? this.protocolMismatch,
-    health: clearHealth ? null : (health ?? this.health),
-  );
-}
-
-/// Owns the sensor connection and everything derived from it. Rebuilt (state
-/// reset) whenever the paired device or the sensor backend changes.
+/// Owns the sensor connection and everything derived from it:
+/// sensor events -> [JumpAssembler] -> routine, timeline, sounds. Rebuilt
+/// (state reset) whenever the paired device or the sensor backend changes.
 class SessionController extends Notifier<SessionState> {
-  /// Longest chart window offered in Settings; older jumps are dropped.
-  static const maxHistory = Duration(minutes: 5);
   static const _tickInterval = Duration(milliseconds: 200);
 
   DateTime _now() => ref.read(clockProvider)();
@@ -120,11 +27,7 @@ class SessionController extends Notifier<SessionState> {
   JumpAssembler _assembler = JumpAssembler();
   RoutineMachine _machine = RoutineMachine();
   BatteryEstimator _battery = BatteryEstimator();
-  Timer? _timer;
   bool _wasConnected = false;
-
-  /// Serials of jumps dropped as implausible; their later updates are ignored.
-  final Set<int> _filtered = {};
   final List<StreamSubscription<dynamic>> _subs = [];
 
   @override
@@ -133,48 +36,40 @@ class SessionController extends Notifier<SessionState> {
       settingsProvider.select((s) => s.pairedDeviceId),
     );
     final backend = ref.watch(sensorBackendProvider);
-    final pairedName = ref.read(settingsProvider).pairedDeviceName;
-
     _assembler = JumpAssembler();
     _machine = RoutineMachine();
     _battery = BatteryEstimator();
     _wasConnected = false;
-    _filtered.clear();
-    _timer = Timer.periodic(_tickInterval, (_) => _tick());
-    ref.onDispose(_teardown);
+    final timer = Timer.periodic(_tickInterval, (_) => _tick());
+    ref.onDispose(() {
+      timer.cancel();
+      _detach();
+    });
 
-    if (pairedId != null) _attach(backend.open(pairedId));
+    final sensor = pairedId == null ? null : backend.open(pairedId);
+    if (sensor != null) _attach(sensor);
     return SessionState(
       connection:
-          _sensor?.currentConnectionState ?? SensorConnectionState.disconnected,
-      deviceName: pairedName,
+          sensor?.currentConnectionState ?? SensorConnectionState.disconnected,
+      deviceName: ref.read(settingsProvider).pairedDeviceName,
     );
   }
 
   void _attach(Sensor sensor) {
     _sensor = sensor;
-    _subs
-      ..add(sensor.connectionState.listen(_onConnection))
-      ..add(sensor.events.listen(_onSensorEvent))
-      ..add(sensor.batteryLevel.listen(_onBattery))
-      ..add(sensor.health.listen((h) => state = state.copyWith(health: h)))
-      ..add(
-        sensor.unsupportedProtocol.listen(
-          (_) => state = state.copyWith(protocolMismatch: true),
-        ),
-      );
+    _subs.addAll([
+      sensor.connectionState.listen(_onConnection),
+      sensor.events.listen(_onSensorEvent),
+      sensor.batteryLevel.listen(_onBattery),
+      sensor.health.listen((h) => state = state.copyWith(health: h)),
+      sensor.unsupportedProtocol.listen(
+        (_) => state = state.copyWith(protocolMismatch: true),
+      ),
+    ]);
     unawaited(sensor.connect().catchError((Object _) {}));
   }
 
-  /// Stops the sensor connection for good (used when quitting the app).
-  Future<void> shutdown() async {
-    final sensor = _sensor;
-    if (sensor != null) await sensor.disconnect();
-  }
-
-  void _teardown() {
-    _timer?.cancel();
-    _timer = null;
+  void _detach() {
     for (final s in _subs) {
       unawaited(s.cancel());
     }
@@ -184,58 +79,39 @@ class SessionController extends Notifier<SessionState> {
     if (sensor != null) unawaited(sensor.dispose());
   }
 
+  /// Stops the sensor connection for good (used when quitting the app).
+  Future<void> shutdown() async => _sensor?.disconnect();
+
   // ---- sensor events ----
 
   void _onConnection(SensorConnectionState c) {
     final connected = c == SensorConnectionState.connected;
     _machine.setConnected(connected);
+    var timeline = state.timeline;
+    // Mark only real transitions: reaching `connected`, and losing an
+    // established connection (not each failed reconnect attempt).
+    if (connected && !_wasConnected) {
+      timeline = timeline.addEvent(ChartEventType.connected, _now());
+    } else if (c == SensorConnectionState.disconnected && _wasConnected) {
+      timeline = timeline.addEvent(ChartEventType.disconnected, _now());
+    }
+    if (c != SensorConnectionState.connecting) _wasConnected = connected;
     state = state.copyWith(
       connection: c,
       routine: _machine.state,
-      events: _withConnectionEvent(c),
+      timeline: timeline,
       protocolMismatch: connected ? null : false,
-      clearHealth: !connected,
+      health: connected ? state.health : null,
     );
     if (connected) {
       unawaited(_refreshName());
       unawaited(_refreshDeviceInfo());
-      unawaited(_refreshAlgorithm());
     }
   }
-
-  /// Marks only real transitions: reaching `connected`, and losing an
-  /// established connection (not each failed reconnect attempt in between).
-  List<ChartEvent>? _withConnectionEvent(SensorConnectionState c) {
-    final ChartEventType? type;
-    if (c == SensorConnectionState.connected && !_wasConnected) {
-      type = ChartEventType.connected;
-    } else if (c == SensorConnectionState.disconnected && _wasConnected) {
-      type = ChartEventType.disconnected;
-    } else {
-      type = null;
-    }
-    if (c != SensorConnectionState.connecting) {
-      _wasConnected = c == SensorConnectionState.connected;
-    }
-    return type == null ? null : _appendEvent(type, _now());
-  }
-
-  /// Appends a chart event, pruned to the same retention window as [history].
-  List<ChartEvent> _appendEvent(ChartEventType type, DateTime at) => [
-    ...state.events.where((e) => e.at.isAfter(_cutoff(at))),
-    ChartEvent(at: at, type: type),
-  ];
-
-  /// Oldest time still kept for the chart. While the view is paused, data
-  /// around the frozen window must survive, so it is measured from there.
-  DateTime _cutoff(DateTime latest) =>
-      (state.chartFrozenAt ?? latest).subtract(maxHistory);
 
   Future<void> _refreshName() async {
-    final sensor = _sensor;
-    if (sensor == null) return;
     try {
-      final name = await sensor.readName();
+      final name = await _sensor?.readName();
       if (!ref.mounted || name == null || name.isEmpty) return;
       state = state.copyWith(deviceName: name);
       ref.read(settingsProvider.notifier).setPairedName(name);
@@ -245,118 +121,52 @@ class SessionController extends Notifier<SessionState> {
   }
 
   Future<void> _refreshDeviceInfo() async {
-    final sensor = _sensor;
-    if (sensor == null) return;
     try {
-      final info = await sensor.readDeviceInfo();
-      if (!ref.mounted || info.isEmpty) return;
+      final info = await _sensor?.readDeviceInfo();
+      if (!ref.mounted || info == null || info.isEmpty) return;
       state = state.copyWith(deviceInfo: info);
     } catch (_) {
       // Informational only; keep whatever was read before (if anything).
     }
   }
 
-  Future<void> _refreshAlgorithm() async {
-    final sensor = _sensor;
-    if (sensor == null) return;
-    final algorithm = await sensor.readAlgorithmMetadata();
-    if (!ref.mounted) return;
-    _assembler.metadata = algorithm;
-    state = state.copyWith(algorithm: algorithm);
-  }
-
   void _onSensorEvent(JumpEvent e) {
     if (state.protocolMismatch) {
       state = state.copyWith(protocolMismatch: false);
     }
-    switch (_assembler.onEvent(e)) {
-      case null:
-        return;
-      case JumpAdded(:final jump):
-        _onNewJump(jump);
-      case JumpChanged(:final jump):
-        _onJumpChanged(jump);
-      case JumpRemoved(:final serial):
-        _onJumpRemoved(serial);
-    }
+    final jump = _assembler.onEvent(e);
+    if (jump != null) _onJump(jump);
   }
 
-  void _onNewJump(Jump jump) {
+  void _onJump(Jump jump) {
     if (jump.isImplausible) {
-      _filtered.add(jump.serial);
-      // Almost certainly a sensor glitch (docs/DECISIONS.md): excluded from
-      // the routine, the last-jump display, history and CSV, but left as a
-      // marker on the chart so it's visible while debugging the firmware.
+      // Almost certainly a sensor glitch (docs/DECISIONS.md): left out of the
+      // routine, the last-jump display, the timeline jumps and CSV, but shown
+      // as a chart marker so it's visible while debugging the firmware.
       state = state.copyWith(
-        events: _appendEvent(ChartEventType.implausibleJump, jump.landedAt),
+        timeline: state.timeline.addEvent(
+          ChartEventType.implausibleJump,
+          jump.landedAt,
+        ),
       );
       return;
     }
-
     final before = _machine.state;
     _machine.onJump(jump);
-    final after = _machine.state;
-
-    final cutoff = _cutoff(jump.landedAt);
-    final history = [
-      ...state.history.where((j) => j.landedAt.isAfter(cutoff)),
-      jump,
-    ];
-    var events = state.events.where((e) => e.at.isAfter(cutoff)).toList();
-    if (before.phase == RoutinePhase.running &&
-        after.phase == RoutinePhase.complete) {
-      events = [
-        ...events,
-        ChartEvent(at: jump.landedAt, type: ChartEventType.routineStopped),
-      ];
-    }
     state = state.copyWith(
+      previousJump: state.lastJump,
       lastJump: jump,
-      history: history,
-      events: events,
-      routine: after,
+      timeline: _withStopMarker(
+        before,
+        state.timeline.addJump(jump),
+        jump.landedAt,
+      ),
+      routine: _machine.state,
     );
-
+    final after = _machine.state;
     if (after.jumps.length > before.jumps.length) {
       _playFor(after.jumps.length, after.targetJumps);
     }
-  }
-
-  /// A final estimate replaced a provisional one: update the jump wherever it
-  /// is shown. Beeps and routine counting already happened with the
-  /// provisional landing.
-  void _onJumpChanged(Jump jump) {
-    if (_filtered.contains(jump.serial)) return;
-    if (jump.isImplausible) {
-      _onJumpRemoved(jump.serial);
-      _filtered.add(jump.serial);
-      state = state.copyWith(
-        events: _appendEvent(ChartEventType.implausibleJump, jump.landedAt),
-      );
-      return;
-    }
-    _machine.replaceJump(jump);
-    state = state.copyWith(
-      lastJump: state.lastJump?.serial == jump.serial ? jump : null,
-      history: [
-        for (final j in state.history) j.serial == jump.serial ? jump : j,
-      ],
-      routine: _machine.state,
-    );
-  }
-
-  /// The sensor retracted a landing: the jump did not happen.
-  void _onJumpRemoved(int serial) {
-    if (_filtered.remove(serial)) return;
-    _machine.removeJump(serial);
-    final history = state.history.where((j) => j.serial != serial).toList();
-    final wasLast = state.lastJump?.serial == serial;
-    state = state.copyWith(
-      history: history,
-      lastJump: wasLast && history.isNotEmpty ? history.last : null,
-      clearLastJump: wasLast && history.isEmpty,
-      routine: _machine.state,
-    );
   }
 
   void _onBattery(int level) {
@@ -383,18 +193,34 @@ class SessionController extends Notifier<SessionState> {
 
   // ---- routine ----
 
-  void _tick() {
-    final wasRunning = _machine.state.phase == RoutinePhase.running;
-    _machine.tick(_now());
-    if (!identical(_machine.state, state.routine)) {
-      state = state.copyWith(routine: _machine.state);
-      if (wasRunning && _machine.state.phase == RoutinePhase.cancelled) {
-        state = state.copyWith(
-          events: _appendEvent(ChartEventType.routineStopped, _now()),
-        );
-      }
-    }
+  /// Adds the "routine stopped" marker if the routine was running in
+  /// [before] and isn't any more (completed or cancelled, whatever the reason).
+  Timeline _withStopMarker(
+    RoutineState before,
+    Timeline timeline,
+    DateTime at,
+  ) {
+    final stopped =
+        before.phase == RoutinePhase.running &&
+        _machine.state.phase != RoutinePhase.running;
+    return stopped
+        ? timeline.addEvent(ChartEventType.routineStopped, at)
+        : timeline;
   }
+
+  void _updateRoutine(void Function() change) {
+    final before = _machine.state;
+    change();
+    if (identical(before, _machine.state)) return;
+    state = state.copyWith(
+      routine: _machine.state,
+      timeline: _withStopMarker(before, state.timeline, _now()),
+    );
+  }
+
+  void _tick() => _updateRoutine(() => _machine.tick(_now()));
+
+  void cancelRoutine() => _updateRoutine(_machine.cancel);
 
   bool startRoutine() {
     final settings = ref.read(settingsProvider);
@@ -408,31 +234,27 @@ class SessionController extends Notifier<SessionState> {
       // No sound here: jump #1 is the one in progress, it beeps on landing.
       state = state.copyWith(
         routine: _machine.state,
-        events: _appendEvent(ChartEventType.routineStarted, _now()),
+        timeline: state.timeline.addEvent(
+          ChartEventType.routineStarted,
+          _now(),
+        ),
       );
     }
     return started;
   }
 
-  void cancelRoutine() {
-    final wasRunning = _machine.state.phase == RoutinePhase.running;
-    _machine.cancel();
-    state = state.copyWith(routine: _machine.state);
-    if (wasRunning && _machine.state.phase == RoutinePhase.cancelled) {
-      state = state.copyWith(
-        events: _appendEvent(ChartEventType.routineStopped, _now()),
-      );
-    }
-  }
+  // ---- chart ----
 
   void clearHistory() =>
-      state = state.copyWith(history: const [], events: const []);
+      state = state.copyWith(timeline: state.timeline.cleared());
 
   /// Freezes the chart view at the current time. Jumps and sensor events keep
   /// being recorded; they show up again after [resumeChart].
-  void pauseChart() => state = state.copyWith(chartFrozenAt: _now());
+  void pauseChart() =>
+      state = state.copyWith(timeline: state.timeline.paused(_now()));
 
-  void resumeChart() => state = state.copyWith(clearChartFrozen: true);
+  void resumeChart() =>
+      state = state.copyWith(timeline: state.timeline.resumed());
 
   // ---- device ----
 

@@ -19,19 +19,19 @@ The BLE interface itself is specified in [`PROTOCOL.md`](PROTOCOL.md); this file
 - Debug builds contain a **simulated sensor** (`MockSensor`) behind the same interface as the real one, so the app
   can be developed and tested without hardware.
 
-## Sensor ↔ app protocol (protocol 1, 2026-09-26; protocol 2, 2026-11-24)
+## Sensor ↔ app protocol (protocol 1, 2026-09-26; protocol 2, 2026-11-24; protocol 3, 2026-11-28)
 
 - **The sensor sends events with its own timestamps, not durations.** The app computes flight time, time on bed,
   totals and height. Why: Bluetooth delays then never affect the measured times, and the app can recompute
   everything when a value is corrected.
-- **Two stages (provisional, then final within ~200 ms) plus retractions.** Why: the athlete needs the beep right
-  away, but a precise landing time needs a little more data. Agreed with the algorithm team as "algorithm
-  interface v1".
-- **Confidence, reasons and custom fields are optional and self-described** (JSON in read-only characteristics). Why:
-  new algorithms can add values without an app update; the app shows whatever the sensor declares.
+- **Protocol 3: final events with timestamps only** (2026-11-28). Dropped: the two stages (provisional, then final)
+  with retractions, the confidence and reasons bytes, custom fields, and the Fields / Reasons / Confidence kind
+  characteristics. Why: the algorithm in use (TofNet) sends none of them, and the app and firmware are smaller and
+  simpler without them. Removed in the app with them: the "more jump details" setting and details sheet, the "?"
+  marker for uncertain jumps and the extra CSV columns. Before, protocol 2 (2026-11-24) had these as "algorithm
+  interface v1" agreed with the algorithm team.
 - **No replay buffer**: the connection is assumed to stay up; events while disconnected are lost and shown as
-  missed. Dropped from the algorithm team's proposal as well: a live-state characteristic (provisional events cover
-  it), a debug stream. Possible later: landing position / landing type as custom fields.
+  missed. Dropped from the algorithm team's proposal as well: a live-state characteristic and a debug stream.
 - **Device health has its own Read/Notify characteristic** (2026-11-25): publish PLL lock status and sample
   frequency and uptime in whole seconds once per second, independently of jumps, with a versioned prefix that
   allows future health fields.
@@ -40,7 +40,7 @@ The BLE interface itself is specified in [`PROTOCOL.md`](PROTOCOL.md); this file
   removed in the firmware cleanup to keep the firmware small and simple; the features weren't worth their
   complexity. Counted as a protocol change, so app and firmware must match.
 - **Restart detection without a boot counter** (2026-11-24): the app treats a jump id far behind the last one
-  (≥ 0x8000 back, modulo 2¹⁶) or an event time lower than the last one (retractions excluded) as a sensor restart
+  (≥ 0x8000 back, modulo 2¹⁶) or an event time lower than the last one as a sensor restart
   and forgets its jump bookkeeping. The first takeoff after that has no time on bed.
 - **Scan by Jump service UUID**, not by name (names can be changed).
 - **BLE library: flutter_blue_plus with `License.nonprofit`.** The product owner confirmed OpenToF qualifies
@@ -62,7 +62,7 @@ The BLE interface itself is specified in [`PROTOCOL.md`](PROTOCOL.md); this file
   routine starts. A 1-jump routine ends on the first landing after Start.
 - **Disconnect** pauses the routine (progress kept) while the app reconnects. The inactivity timer keeps running, so
   a disconnect longer than the timeout cancels it.
-- No manual corrections: every detected jump counts. A jump the sensor retracts is removed again (also jump #1).
+- No manual corrections: every detected jump counts.
 - Routine timing uses the phone's receive time of the landing event.
 
 ## Feedback, chart and export
@@ -78,15 +78,12 @@ The BLE interface itself is specified in [`PROTOCOL.md`](PROTOCOL.md); this file
 - **Implausible jumps:** a flight time over 2.5 s is almost certainly a glitch. It is left out of the routine, the
   last-jump display, the chart bars and the CSV, but gets a chart marker so it is visible while debugging. The
   threshold is a constant (`maxPlausibleFlightSeconds` in `jump.dart`), not a setting.
-- **Uncertain jumps:** a reason bit or a confidence below 50 → "?" icon with the confidence and reasons as tooltip.
 - **CSV export** via the OS share sheet only, for a finished (complete or cancelled) routine or the last 30 s / 1 min /
-  5 min of jumps (2026-09-26). Columns: jump number, flight, contact, total, height (beta), missed-event flag,
-  provisional flag, confidence, reasons, one column per custom field. **No total row** (2026-09-30), so every row is
-  data. Time-range exports contain `routine_start`/`routine_stop` marker rows; routine exports don't need them.
+  5 min of jumps (2026-09-26). Columns: jump number, flight, contact, total, height (beta), missed-event flag.
+  **No total row** (2026-09-30), so every row is data. Time-range exports contain `routine_start`/`routine_stop` marker rows; routine exports don't need them.
   Format: seconds and meters with 3 decimals, `.` separator, CRLF, English headers, empty cell = unknown.
 - **Jump display options** (off by default, 2026-09-26): time on bed and total jump time (line under the last jump
-  plus table columns); "more jump details" with a checklist of the sensor's values (stored as *hidden* ids, so values
-  a new algorithm adds show up by default) and a details sheet when tapping a jump.
+  plus table columns). The "more jump details" option was removed with protocol 3 (2026-11-28).
 - **Change to the previous jump** (2026-11-25, **on** by default, a Jump display setting): the flight-time difference
   in ms ("+12 ms", "−8 ms") under the last jump (against the previous plausible jump, routine or not) and as a
   "Δ" table column (against the previous routine jump; jump #1 against the jump that had landed when Start was
@@ -101,8 +98,8 @@ The BLE interface itself is specified in [`PROTOCOL.md`](PROTOCOL.md); this file
 - Settings: pair/scan, rename and unpair the sensor, routine (timeout 1–30 s, jumps per routine), sounds, chart
   window, jump display, theme (System/Light/Dark), language, LED signals, version.
 - **Sensor page** (tap the paired sensor, 2026-09-26): battery and time remaining, device health (sample rate,
-  PLL state and time since start, live while connected, 2026-11-27), device info,
-  and the detection algorithm's name and declared values.
+  PLL state and time since start, live while connected, 2026-11-27) and device info, including the detection
+  algorithm's name.
 - **Version warning** in Settings and on the sensor page when app and firmware MAJOR.MINOR differ; none while the
   firmware version is unknown.
 - **Battery time remaining** is estimated on the phone from recent readings (least-squares slope; needs ≥ 5 min and
@@ -165,8 +162,6 @@ The BLE interface itself is specified in [`PROTOCOL.md`](PROTOCOL.md); this file
 ## Open questions
 
 - Real GATT UUIDs (placeholders in app and firmware).
-- Whether custom-field names and reason texts should be translated (currently English from the sensor; the app could
-  map known `id`s).
 - Very long contact times (standing still, then bouncing) are reported as they are; should there be a cap?
 - Whether the hardware revision string (`0.1`) is right for the real board.
 - Whether a sleeping sensor should be found with `autoConnect` or a back-off instead of repeated direct connects

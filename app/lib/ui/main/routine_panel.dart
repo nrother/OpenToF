@@ -4,13 +4,12 @@ import '../../domain/jump.dart';
 import '../../domain/routine.dart';
 import '../../l10n/app_localizations.dart';
 import '../format.dart';
-import 'jump_details.dart';
+import '../widgets/info_widgets.dart';
 
 /// Status banner + jump table (one row per target jump) + running total for a routine
-/// (running, complete or cancelled). Optional columns: time on bed, total
-/// jump time and the sensor's extra values ([details]); with any of those the
-/// seconds unit moves into the headers so the table still fits a phone, and
-/// with more than [_maxFittingColumns] columns the table scrolls sideways.
+/// (running, complete or cancelled). Optional columns: flight-time change,
+/// time on bed and total jump time; with the time columns the units move into
+/// the headers so the table still fits a phone.
 class RoutinePanel extends StatelessWidget {
   const RoutinePanel({
     super.key,
@@ -18,8 +17,6 @@ class RoutinePanel extends StatelessWidget {
     this.showContact = false,
     this.showTotal = false,
     this.showDelta = false,
-    this.details = const [],
-    this.onJumpTap,
   });
 
   final RoutineState routine;
@@ -29,21 +26,11 @@ class RoutinePanel extends StatelessWidget {
   /// Flight-time change to the previous jump (for #1: the one before Start),
   /// in ms.
   final bool showDelta;
-  final List<JumpDetail> details;
 
-  /// Tapping a filled row calls this (e.g. to show the jump's details).
-  final void Function(Jump)? onJumpTap;
-
-  static const _maxFittingColumns = 5;
-
-  bool get _compact => showContact || showTotal || details.isNotEmpty;
+  bool get _compact => showContact || showTotal;
 
   int get _columns =>
-      3 +
-      (showContact ? 1 : 0) +
-      (showTotal ? 1 : 0) +
-      (showDelta ? 1 : 0) +
-      details.length;
+      3 + (showContact ? 1 : 0) + (showTotal ? 1 : 0) + (showDelta ? 1 : 0);
 
   /// Seconds cell text: with unit normally, bare number in compact mode.
   String _secs(BuildContext context, AppLocalizations l, double? v) {
@@ -88,23 +75,16 @@ class RoutinePanel extends StatelessWidget {
       fontFeatures: const [FontFeature.tabularFigures()],
     );
 
-    TableRow row(
-      List<Widget> cells, {
-      Color? background,
-      VoidCallback? onTap,
-    }) => TableRow(
+    TableRow row(List<Widget> cells, {Color? background}) => TableRow(
       decoration: background == null ? null : BoxDecoration(color: background),
       children: [
         for (final c in cells)
-          _tappable(
-            onTap,
-            Padding(
-              padding: EdgeInsets.symmetric(
-                vertical: 5,
-                horizontal: _compact ? 4 : 8,
-              ),
-              child: c,
+          Padding(
+            padding: EdgeInsets.symmetric(
+              vertical: 5,
+              horizontal: _compact ? 4 : 8,
             ),
+            child: c,
           ),
       ],
     );
@@ -144,8 +124,6 @@ class RoutinePanel extends StatelessWidget {
             const BetaTag(),
           ],
         ),
-        for (final d in details)
-          Text(d.header, style: headerStyle, textAlign: TextAlign.end),
       ]),
       for (var i = 0; i < routine.targetJumps; i++)
         _jumpRow(context, i, row, mono, l),
@@ -160,7 +138,6 @@ class RoutinePanel extends StatelessWidget {
         if (showContact) const SizedBox.shrink(),
         if (showTotal) const SizedBox.shrink(),
         const SizedBox.shrink(),
-        for (final _ in details) const SizedBox.shrink(),
       ], background: scheme.surfaceContainerHighest),
     ];
 
@@ -184,37 +161,23 @@ class RoutinePanel extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            if (_columns <= _maxFittingColumns)
-              Table(
-                columnWidths: {
-                  0: const FlexColumnWidth(1.2),
-                  for (var c = 1; c < _columns; c++)
-                    c: const FlexColumnWidth(2),
-                },
-                children: rows,
-              )
-            else
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Table(
-                  defaultColumnWidth: const IntrinsicColumnWidth(),
-                  children: rows,
-                ),
-              ),
+            Table(
+              columnWidths: {
+                0: const FlexColumnWidth(1.2),
+                for (var c = 1; c < _columns; c++) c: const FlexColumnWidth(2),
+              },
+              children: rows,
+            ),
           ],
         ),
       ),
     );
   }
 
-  static Widget _tappable(VoidCallback? onTap, Widget child) =>
-      onTap == null ? child : TableRowInkWell(onTap: onTap, child: child);
-
   TableRow _jumpRow(
     BuildContext context,
     int index,
-    TableRow Function(List<Widget>, {Color? background, VoidCallback? onTap})
-    row,
+    TableRow Function(List<Widget>, {Color? background}) row,
     TextStyle? mono,
     AppLocalizations l,
   ) {
@@ -243,23 +206,6 @@ class RoutinePanel extends StatelessWidget {
                   ),
                 ),
               ),
-            if (jump != null && jump.isUncertain)
-              Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: Tooltip(
-                  message: [
-                    l.uncertainJumpWarning,
-                    if (jump.confidence != null)
-                      l.confidenceValue(jump.confidence!),
-                    ...jump.reasons,
-                  ].join('\n'),
-                  child: Icon(
-                    Icons.help_outline,
-                    size: 16,
-                    color: scheme.tertiary,
-                  ),
-                ),
-              ),
           ],
         ),
         Text(
@@ -277,17 +223,10 @@ class RoutinePanel extends StatelessWidget {
           style: jump == null ? dim : mono,
           textAlign: TextAlign.end,
         ),
-        for (final d in details)
-          Text(
-            (jump == null ? null : d.value(jump)) ?? '–',
-            style: jump == null || d.value(jump) == null ? dim : mono,
-            textAlign: TextAlign.end,
-          ),
       ],
       background: isNext
           ? scheme.primaryContainer.withValues(alpha: 0.5)
           : null,
-      onTap: jump == null || onJumpTap == null ? null : () => onJumpTap!(jump),
     );
   }
 
@@ -310,7 +249,7 @@ class RoutinePanel extends StatelessWidget {
         textAlign: TextAlign.end,
       );
     }
-    final ms = jump.flightMs - previous.flightMs;
+    final ms = jump.flightDeltaMs(previous)!;
     final text = formatDeltaMs(ms);
     return Text(
       _compact ? text : l.milliseconds(text),
@@ -329,29 +268,6 @@ class RoutinePanel extends StatelessWidget {
       _secs(context, l, seconds),
       style: style,
       textAlign: TextAlign.end,
-    );
-  }
-}
-
-/// Small "beta" badge for jump-height values.
-class BetaTag extends StatelessWidget {
-  const BetaTag({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-      decoration: BoxDecoration(
-        color: scheme.tertiaryContainer,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        l.betaTag,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: scheme.onTertiaryContainer),
-      ),
     );
   }
 }

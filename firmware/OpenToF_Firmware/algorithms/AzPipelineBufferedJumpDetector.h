@@ -25,8 +25,8 @@
 // designed around, because that number is inherently session-dependent (it shrinks
 // for faster bouncing, grows for slower).
 //
-// v2 (algorithm interface v1): input resampled to an exact 416 Hz grid (the MCU
-// delivers ~285 samples/s with jitter), 16 g profile, explicit FINAL events. Its
+// v2: input resampled to an exact 416 Hz grid (the MCU
+// delivers ~285 samples/s with jitter), 16 g profile, explicit takeoff/landing events. Its
 // ~1 s reporting delay violates the interface's 200 ms final deadline -- see
 // onSample(); not suitable for live feedback.
 //
@@ -409,7 +409,7 @@ class AzPipelineBufferedJumpDetector : public JumpDetector {
     _tickIndex = 0;
   }
 
-  // Interface v1 usage: FINAL events only, no confidence/reasons/fields. A jump is
+  // Final events only. A jump is
   // only resolved once the *next* landing has been seen, so both events arrive
   // ~0.9-1.3 s after the takeoff (FIR delay + waiting for the next contact). That
   // VIOLATES the interface's 200 ms final deadline: the app counts and beeps each
@@ -455,8 +455,8 @@ class AzPipelineBufferedJumpDetector : public JumpDetector {
     while (_pipeline.popNextJump(r)) {
       const uint64_t takeoffUs = _timeUsRing[r.sample_index % AZBUF_ALIGN_SIZE];
       const uint64_t landingUs = takeoffUs + (uint64_t)(r.flight_ms * 1000.0f + 0.5f);
-      takeoff(takeoffUs, STAGE_FINAL);   // resolved in pairs: always on the bed here
-      landing(landingUs, STAGE_FINAL);
+      takeoff(takeoffUs);   // resolved in pairs: always on the bed here
+      landing(landingUs);
     }
   }
 

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opentof_app/domain/chart_event.dart';
-import 'package:opentof_app/domain/sensor_events.dart';
 import 'package:opentof_app/state/providers.dart';
 import 'package:opentof_app/ui/main/jump_chart.dart';
 
@@ -152,54 +151,6 @@ void main() {
     expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
   });
 
-  testWidgets('a provisional landing counts and beeps; the final value '
-      'replaces it', (tester) async {
-    final h = await AppHarness.launch(tester);
-    await h.jump();
-    await tester.tap(h.startButton);
-    await tester.pump();
-    final beepsAfterStart = h.audio.jumpBeeps;
-
-    h.mock.emitTakeoff(contactMs: 200);
-    h.mock.emitLanding(flightMs: 1111, stage: JumpEventStage.provisional);
-    await h.advance(const Duration(milliseconds: 50));
-    expect(find.text('Jump 2 of 10'), findsOneWidget);
-    expect(h.audio.jumpBeeps, beepsAfterStart + 1);
-    expect(container(tester).read(sessionProvider).lastJump!.isFinal, isFalse);
-
-    // Final landing 11 ms earlier than the provisional estimate.
-    h.mock.emitLanding(flightMs: 1100);
-    await h.advance(const Duration(milliseconds: 50));
-    final s = container(tester).read(sessionProvider);
-    expect(s.lastJump!.flightMs, 1100);
-    expect(s.lastJump!.isFinal, isTrue);
-    expect(s.routine.jumps.last.flightMs, 1100);
-    expect(s.history.last.flightMs, 1100);
-    expect(s.routine.jumps, hasLength(1));
-    expect(h.audio.jumpBeeps, beepsAfterStart + 1); // no second beep
-    expect(find.text('1.100 s'), findsWidgets);
-  });
-
-  testWidgets('a retracted landing removes the jump again', (tester) async {
-    final h = await AppHarness.launch(tester);
-    await h.jump(flightMs: 1234);
-    await tester.tap(h.startButton);
-    await tester.pump();
-
-    h.mock.emitTakeoff(contactMs: 200);
-    h.mock.emitLanding(flightMs: 500, stage: JumpEventStage.provisional);
-    await h.advance(const Duration(milliseconds: 50));
-    expect(find.text('Jump 2 of 10'), findsOneWidget);
-
-    h.mock.retractLanding();
-    await h.advance(const Duration(milliseconds: 50));
-    final s = container(tester).read(sessionProvider);
-    expect(s.routine.jumps, isEmpty); // jump #1 can be retracted too
-    expect(s.history, hasLength(1));
-    expect(s.lastJump!.flightMs, 1234);
-    expect(find.text('Jump 1 of 10'), findsOneWidget);
-  });
-
   testWidgets('time on bed and total time show when enabled', (tester) async {
     final h = await AppHarness.launch(
       tester,
@@ -272,92 +223,6 @@ void main() {
     expect(find.text('Tuch+Flug (s)'), findsOneWidget);
   });
 
-  group('more jump details', () {
-    const on = {'show_jump_details': true};
-
-    testWidgets('grey line under the last jump shows the chosen values', (
-      tester,
-    ) async {
-      final h = await AppHarness.launch(
-        tester,
-        prefs: {
-          ...on,
-          'hidden_jump_details': ['pi'],
-        },
-      );
-      await h.jump();
-      final line = find.textContaining('Confidence 90 %');
-      expect(line, findsOneWidget);
-      final text = tester.widget<Text>(line).data!;
-      expect(text, contains('Landing intensity'));
-      expect(text, isNot(contains('Push-off intensity')));
-    });
-
-    testWidgets('off by default: no line, no tap sheet', (tester) async {
-      final h = await AppHarness.launch(tester);
-      await h.jump();
-      expect(find.textContaining('Confidence'), findsNothing);
-      await tester.tap(find.text('1.000 s'));
-      await tester.pump();
-      await h.advance(const Duration(milliseconds: 600));
-      expect(find.text('Jump details'), findsNothing);
-    });
-
-    testWidgets('tapping the last jump, a table row or a bar opens details', (
-      tester,
-    ) async {
-      final h = await AppHarness.launch(tester, prefs: on);
-      await h.jump(flightMs: 1234);
-
-      Future<void> expectSheet() async {
-        await tester.pump();
-        await h.advance(const Duration(milliseconds: 600));
-        expect(find.text('Jump details'), findsOneWidget);
-        expect(find.text('Final'), findsOneWidget);
-        await tester.tapAt(const Offset(10, 10)); // outside: close
-        await tester.pump();
-        await h.advance(const Duration(milliseconds: 600));
-        expect(find.text('Jump details'), findsNothing);
-      }
-
-      await tester.tap(find.text('1.234 s'));
-      await expectSheet();
-
-      final chart = tester.getRect(find.byType(JumpChart));
-      await tester.tapAt(Offset(chart.right - 9, chart.center.dy));
-      await expectSheet();
-
-      await tester.tap(h.startButton);
-      await tester.pump();
-      await h.jump(flightMs: 1234);
-      expect(find.text('Confidence (%)'), findsOneWidget); // table column
-      await tester.tap(find.text('1.234').first); // row 1 (last = total row)
-      await expectSheet();
-    });
-
-    testWidgets('many columns scroll sideways instead of overflowing', (
-      tester,
-    ) async {
-      final h = await AppHarness.launch(
-        tester,
-        prefs: {...on, 'show_contact_time': true, 'show_total_time': true},
-      );
-      tester.view.physicalSize = const Size(360, 3000);
-      await h.jump();
-      await h.jump();
-      await tester.tap(h.startButton);
-      await tester.pump();
-      await h.jump();
-      expect(
-        find.ancestor(
-          of: find.text('Landing intensity'),
-          matching: find.byType(SingleChildScrollView),
-        ),
-        findsOneWidget,
-      );
-    });
-  });
-
   testWidgets('export: last N seconds or the recorded routine', (tester) async {
     final h = await AppHarness.launch(tester);
     await h.jump();
@@ -383,18 +248,6 @@ void main() {
     await h.advance(const Duration(milliseconds: 600));
     expect(h.export.sharedJumps.single, hasLength(2));
     expect(h.export.shared, isEmpty);
-  });
-
-  testWidgets('an uncertain jump is marked in the routine table', (
-    tester,
-  ) async {
-    final h = await AppHarness.launch(tester);
-    await h.jump();
-    await tester.tap(h.startButton);
-    await tester.pump();
-    h.mock.emitJump(confidence: 30, reasons: 1);
-    await h.advance(const Duration(milliseconds: 100));
-    expect(find.byIcon(Icons.help_outline), findsOneWidget);
   });
 
   testWidgets('beep toggles: per-jump off keeps the final sound', (
@@ -505,7 +358,10 @@ void main() {
 
         await tester.tap(find.text('Pause'));
         await tester.pump();
-        final frozen = container(tester).read(sessionProvider).chartFrozenAt;
+        final frozen = container(tester)
+            .read(sessionProvider)
+            .timeline
+            .frozenAt;
         expect(frozen, isNotNull);
         expect(chartLabel(tester), 'paused');
         expect(find.text('Resume'), findsOneWidget);
@@ -513,12 +369,15 @@ void main() {
         await h.advance(const Duration(seconds: 3));
         await h.jump();
         final s = container(tester).read(sessionProvider);
-        expect(s.chartFrozenAt, frozen); // view did not move
-        expect(s.history.length, 2); // ...but the jump was recorded
+        expect(s.timeline.frozenAt, frozen); // view did not move
+        expect(s.timeline.jumps.length, 2); // ...but the jump was recorded
 
         await tester.tap(find.text('Resume'));
         await tester.pump();
-        expect(container(tester).read(sessionProvider).chartFrozenAt, isNull);
+        expect(
+          container(tester).read(sessionProvider).timeline.frozenAt,
+          isNull,
+        );
         expect(chartLabel(tester), 'now');
         expect(find.text('Pause'), findsOneWidget);
       },
@@ -531,6 +390,7 @@ void main() {
         List<ChartEventType> types() =>
             container(tester)
                 .read(sessionProvider)
+                .timeline
                 .events
                 .map((e) => e.type)
                 .toList();
@@ -566,13 +426,13 @@ void main() {
       await tester.pump();
       h.mock.simulateDisconnect();
       await h.advance(const Duration(milliseconds: 100));
-      expect(container(tester).read(sessionProvider).events.length, 2);
+      expect(container(tester).read(sessionProvider).timeline.events.length, 2);
 
       await tester.tap(find.text('Clear'));
       await tester.pump();
       final s = container(tester).read(sessionProvider);
-      expect(s.events, isEmpty);
-      expect(s.chartFrozenAt, isNotNull); // Clear does not resume
+      expect(s.timeline.events, isEmpty);
+      expect(s.timeline.frozenAt, isNotNull); // Clear does not resume
     });
 
     testWidgets('starting and finishing a routine marks start and stop', (
@@ -585,6 +445,7 @@ void main() {
       List<ChartEventType> types() =>
           container(tester)
               .read(sessionProvider)
+              .timeline
               .events
               .map((e) => e.type)
               .toList();
@@ -618,6 +479,7 @@ void main() {
       List<ChartEventType> types() =>
           container(tester)
               .read(sessionProvider)
+              .timeline
               .events
               .map((e) => e.type)
               .toList();
@@ -657,12 +519,20 @@ void main() {
       await tester.tap(h.startButton);
       await tester.pump();
       expect(
-        container(tester).read(sessionProvider).events.map((e) => e.type),
+        container(tester)
+            .read(sessionProvider)
+            .timeline
+            .events
+            .map((e) => e.type),
         [ChartEventType.connected, ChartEventType.routineStarted],
       );
       await h.jump();
       expect(
-        container(tester).read(sessionProvider).events.map((e) => e.type),
+        container(tester)
+            .read(sessionProvider)
+            .timeline
+            .events
+            .map((e) => e.type),
         [
           ChartEventType.connected,
           ChartEventType.routineStarted,
@@ -689,8 +559,8 @@ void main() {
 
         final s = container(tester).read(sessionProvider);
         expect(s.lastJump!.flightMs, 1234);
-        expect(s.history.length, 1);
-        expect(s.events.map((e) => e.type), [
+        expect(s.timeline.jumps.length, 1);
+        expect(s.timeline.events.map((e) => e.type), [
           ChartEventType.connected,
           ChartEventType.implausibleJump,
         ]);

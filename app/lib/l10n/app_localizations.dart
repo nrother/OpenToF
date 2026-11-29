@@ -296,12 +296,6 @@ abstract class AppLocalizations {
   /// **'-{seconds} s'**
   String chartSecondsAgo(int seconds);
 
-  /// No description provided for @export.
-  ///
-  /// In en, this message translates to:
-  /// **'Export'**
-  String get export;
-
   /// No description provided for @exportTooltip.
   ///
   /// In en, this message translates to:
@@ -367,12 +361,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sensor'**
   String get sensorSection;
-
-  /// No description provided for @sensorPaired.
-  ///
-  /// In en, this message translates to:
-  /// **'Paired sensor'**
-  String get sensorPaired;
 
   /// No description provided for @sensorNone.
   ///
@@ -746,18 +734,6 @@ abstract class AppLocalizations {
   /// **'Simulate reconnect'**
   String get simReconnect;
 
-  /// No description provided for @uncertainJumpWarning.
-  ///
-  /// In en, this message translates to:
-  /// **'The sensor is unsure about this jump'**
-  String get uncertainJumpWarning;
-
-  /// No description provided for @confidenceValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Confidence: {value} %'**
-  String confidenceValue(int value);
-
   /// No description provided for @protocolMismatchTitle.
   ///
   /// In en, this message translates to:
@@ -787,78 +763,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sensor details'**
   String get sensorDetails;
-
-  /// No description provided for @algorithmSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Detection algorithm'**
-  String get algorithmSection;
-
-  /// No description provided for @confidenceKindLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Confidence'**
-  String get confidenceKindLabel;
-
-  /// No description provided for @confidenceKindNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Not provided'**
-  String get confidenceKindNone;
-
-  /// No description provided for @confidenceKindHeuristic.
-  ///
-  /// In en, this message translates to:
-  /// **'Estimate (higher = more reliable)'**
-  String get confidenceKindHeuristic;
-
-  /// No description provided for @confidenceKindCalibrated.
-  ///
-  /// In en, this message translates to:
-  /// **'Calibrated probability'**
-  String get confidenceKindCalibrated;
-
-  /// No description provided for @reasonsLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Reasons for uncertainty'**
-  String get reasonsLabel;
-
-  /// No description provided for @customFieldsLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Extra values per jump'**
-  String get customFieldsLabel;
-
-  /// No description provided for @noneProvided.
-  ///
-  /// In en, this message translates to:
-  /// **'None'**
-  String get noneProvided;
-
-  /// No description provided for @fieldOnTakeoff.
-  ///
-  /// In en, this message translates to:
-  /// **'at takeoff'**
-  String get fieldOnTakeoff;
-
-  /// No description provided for @fieldOnLanding.
-  ///
-  /// In en, this message translates to:
-  /// **'at landing'**
-  String get fieldOnLanding;
-
-  /// No description provided for @fieldOnBoth.
-  ///
-  /// In en, this message translates to:
-  /// **'at takeoff and landing'**
-  String get fieldOnBoth;
-
-  /// No description provided for @fieldRelative.
-  ///
-  /// In en, this message translates to:
-  /// **'relative values'**
-  String get fieldRelative;
 
   /// No description provided for @displaySection.
   ///
@@ -961,78 +865,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 jump} other{{count} jumps}}'**
   String jumpCount(int count);
-
-  /// No description provided for @showJumpDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'Show more jump details'**
-  String get showJumpDetails;
-
-  /// No description provided for @showJumpDetailsHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Extra values from the sensor under the last jump and in the routine table. Tap a jump for all its details.'**
-  String get showJumpDetailsHelp;
-
-  /// No description provided for @detailsToShow.
-  ///
-  /// In en, this message translates to:
-  /// **'Values to show'**
-  String get detailsToShow;
-
-  /// No description provided for @detailsNoSensorValues.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect a sensor to see which values it provides.'**
-  String get detailsNoSensorValues;
-
-  /// No description provided for @jumpDetailsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Jump details'**
-  String get jumpDetailsTitle;
-
-  /// No description provided for @landedAtLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Landed at'**
-  String get landedAtLabel;
-
-  /// No description provided for @flightTimeLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Flight time'**
-  String get flightTimeLabel;
-
-  /// No description provided for @contactTimeLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Time on bed'**
-  String get contactTimeLabel;
-
-  /// No description provided for @totalJumpTimeLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Total time (bed + flight)'**
-  String get totalJumpTimeLabel;
-
-  /// No description provided for @stageLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Status'**
-  String get stageLabel;
-
-  /// No description provided for @stageFinal.
-  ///
-  /// In en, this message translates to:
-  /// **'Final'**
-  String get stageFinal;
-
-  /// No description provided for @stageProvisional.
-  ///
-  /// In en, this message translates to:
-  /// **'Provisional (sensor\'s first estimate)'**
-  String get stageProvisional;
 
   /// No description provided for @ledHelpTile.
   ///

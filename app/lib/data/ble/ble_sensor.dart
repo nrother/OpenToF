@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../../domain/algorithm_metadata.dart';
 import '../../domain/sensor_events.dart';
 import '../../domain/sensor_health.dart';
 import '../sensor/sensor.dart';
@@ -148,9 +147,11 @@ class BleSensor implements Sensor {
   @override
   Future<void> connect() async {
     _wantConnected = true;
+    // A new stop signal also when the loop is still winding down from a
+    // disconnect: with the completed one it would drop every connection.
+    if (_stop?.isCompleted ?? true) _stop = Completer<void>();
     if (_running) return;
     _running = true;
-    _stop = Completer<void>();
     unawaited(_run().whenComplete(() => _running = false));
   }
 
@@ -217,7 +218,7 @@ class BleSensor implements Sensor {
     }
 
     // onValueReceived (not lastValueStream): every notification counts, e.g. a
-    // provisional and a final event arriving back to back.
+    // takeoff and a landing arriving back to back.
     _charSubs.add(
       event.onValueReceived.listen((v) {
         final e = BleProtocol.parseEvent(v, DateTime.now());
@@ -337,32 +338,6 @@ class BleSensor implements Sensor {
       hardwareRevision: hardwareRevision,
       firmwareRevision: firmwareRevision,
       softwareRevision: softwareRevision,
-    );
-  }
-
-  Future<List<int>?> _readJumpChar(String characteristic) async {
-    final c = _findChar(BleProtocol.jumpService, characteristic);
-    if (c == null) return null;
-    try {
-      return await c.read();
-    } catch (_) {
-      return null;
-    }
-  }
-
-  @override
-  Future<AlgorithmMetadata> readAlgorithmMetadata() async {
-    Future<String?> readString(String characteristic) async {
-      final v = await _readJumpChar(characteristic);
-      return v == null ? null : BleProtocol.parseUtf8String(v);
-    }
-
-    return AlgorithmMetadata.parse(
-      fieldsJson: await readString(BleProtocol.fieldsCharacteristic),
-      reasonsJson: await readString(BleProtocol.reasonsCharacteristic),
-      confidenceKind: await readString(
-        BleProtocol.confidenceKindCharacteristic,
-      ),
     );
   }
 

@@ -121,9 +121,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get export => 'Export';
-
-  @override
   String get exportTooltip => 'Export routine as CSV';
 
   @override
@@ -159,9 +156,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sensorSection => 'Sensor';
-
-  @override
-  String get sensorPaired => 'Paired sensor';
 
   @override
   String get sensorNone => 'No sensor paired';
@@ -366,14 +360,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get simReconnect => 'Simulate reconnect';
 
   @override
-  String get uncertainJumpWarning => 'The sensor is unsure about this jump';
-
-  @override
-  String confidenceValue(int value) {
-    return 'Confidence: $value %';
-  }
-
-  @override
   String get protocolMismatchTitle => 'Sensor uses a different protocol';
 
   @override
@@ -390,42 +376,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sensorDetails => 'Sensor details';
-
-  @override
-  String get algorithmSection => 'Detection algorithm';
-
-  @override
-  String get confidenceKindLabel => 'Confidence';
-
-  @override
-  String get confidenceKindNone => 'Not provided';
-
-  @override
-  String get confidenceKindHeuristic => 'Estimate (higher = more reliable)';
-
-  @override
-  String get confidenceKindCalibrated => 'Calibrated probability';
-
-  @override
-  String get reasonsLabel => 'Reasons for uncertainty';
-
-  @override
-  String get customFieldsLabel => 'Extra values per jump';
-
-  @override
-  String get noneProvided => 'None';
-
-  @override
-  String get fieldOnTakeoff => 'at takeoff';
-
-  @override
-  String get fieldOnLanding => 'at landing';
-
-  @override
-  String get fieldOnBoth => 'at takeoff and landing';
-
-  @override
-  String get fieldRelative => 'relative values';
 
   @override
   String get displaySection => 'Jump display';
@@ -494,44 +444,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get showJumpDetails => 'Show more jump details';
-
-  @override
-  String get showJumpDetailsHelp =>
-      'Extra values from the sensor under the last jump and in the routine table. Tap a jump for all its details.';
-
-  @override
-  String get detailsToShow => 'Values to show';
-
-  @override
-  String get detailsNoSensorValues =>
-      'Connect a sensor to see which values it provides.';
-
-  @override
-  String get jumpDetailsTitle => 'Jump details';
-
-  @override
-  String get landedAtLabel => 'Landed at';
-
-  @override
-  String get flightTimeLabel => 'Flight time';
-
-  @override
-  String get contactTimeLabel => 'Time on bed';
-
-  @override
-  String get totalJumpTimeLabel => 'Total time (bed + flight)';
-
-  @override
-  String get stageLabel => 'Status';
-
-  @override
-  String get stageFinal => 'Final';
-
-  @override
-  String get stageProvisional => 'Provisional (sensor\'s first estimate)';
 
   @override
   String get ledHelpTile => 'LED signals';
