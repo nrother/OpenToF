@@ -42,5 +42,4 @@ workflows:
           rm -rf "$STAGING_DIR"
 
     artifacts:
-      - $IPA_PATH
-      - $LOG_FILE
+      - "**/*.ipa"
