@@ -1,0 +1,45 @@
+workflows:
+  ios-unsigned-ipa:
+    name: Flutter iOS unsigned IPA
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    working_directory: app
+
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+
+    scripts:
+      - name: Resolve Flutter dependencies
+        script: |
+          flutter pub get
+
+      - name: Build iOS Release without code signing
+        script: |
+          flutter build ios --release --no-codesign
+
+      - name: Package and verify unsigned IPA
+        script: |
+          IOS_BUILD_DIR="$CM_BUILD_DIR/app/build/ios"
+          DEVICE_BUILD_DIR="$IOS_BUILD_DIR/iphoneos"
+          IPA_DIR="$IOS_BUILD_DIR/ipa"
+          STAGING_DIR="$IPA_DIR/ipa-staging"
+          LOG_FILE="$IPA_DIR/package-unsigned-ipa.log"
+
+          mkdir -p "$IPA_DIR"
+          APP_PATH="$(find "$DEVICE_BUILD_DIR" -maxdepth 1 -type d -name '*.app' -print -quit 2>/dev/null || true)"
+
+          APP_BUNDLE="$(basename "$APP_PATH")"
+          IPA_PATH="$IPA_DIR/${APP_BUNDLE%.app}-unsigned.ipa"
+
+          rm -rf "$STAGING_DIR" "$IPA_PATH"
+          mkdir -p "$STAGING_DIR/Payload"
+          ditto "$APP_PATH" "$STAGING_DIR/Payload/$APP_BUNDLE"
+
+          (cd "$STAGING_DIR" && /usr/bin/zip -qry "$IPA_PATH" Payload)
+          rm -rf "$STAGING_DIR"
+
+    artifacts:
+      - "**/*.ipa"
