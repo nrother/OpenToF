@@ -79,7 +79,7 @@
   span(l1, t2, -1.3, muted, [ToB#sub[N+1]], weight: "regular")
   span(l0, l1, -2.45, tot, [Total#sub[N] = ToB#sub[N] + ToF#sub[N]])
 
-  // ---- what the sensor reports (BLE events, protocol 2) ------------------
+  // ---- what the sensor reports (BLE events, protocol 3) ------------------
   let lane = -3.55
   line((0, lane), (x-end, lane), stroke: 0.6pt + muted)
   content((0, lane + 0.12), anchor: "south-west", text(size: 8pt, fill: muted)[sensor reports (time →)])
@@ -92,10 +92,8 @@
         stroke: (paint: col, dash: "dotted", thickness: 0.7pt), mark: (end: ">", size: 0.14))
     }
   }
-  report(t1 + 0.45, t1, tof, [prov.])
-  report(t1 + 1.6, t1, tof, [final])
-  report(l1 + 0.45, l1, tof, [prov.])
-  report(l1 + 1.5, l1, tof, [final])
+  report(t1 + 0.15, t1, tof, [takeoff])
+  report(l1 + 0.15, l1, tof, [landing])
 })
 
 #v(4pt)
@@ -109,7 +107,7 @@
     text(fill: tob, weight: "bold")[ToB#sub[N]], [time on bed *before* jump N = t(Takeoff N) − t(Landing N−1); unknown for the first jump after connecting],
     text(fill: tot, weight: "bold")[Total#sub[N]], [ToB#sub[N] + ToF#sub[N] (one full bed-to-bed cycle)],
     text(weight: "bold")[Height#sub[N]], [(beta) g · ToF#sub[N]#super[2] / 8],
-    text(fill: muted)[reports], [the sensor sends each takeoff/landing as a fast *provisional* estimate and a refined *final* one (≤~200~ms later); both carry the event's own time (device clock, ms), so the report delay never changes the times above.],
+    text(fill: muted)[reports], [the sensor sends each takeoff and landing once, with the event's own time (device clock, ms), so the report delay never changes the times above.],
   )
   #text(size: 8pt, fill: muted)[Not to scale: a real ToB is about 0.2–0.3 s, a ToF about 1–2 s.]
 ]

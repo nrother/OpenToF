@@ -9,6 +9,19 @@ firmware 0.4.x, and older firmware (≤ 0.3.2) no longer works with the new app 
 
 For the reasoning behind individual choices see `docs/DECISIONS.md`; this file only says what changed.
 
+## 0.8.0 — unreleased (2026-11-30)
+
+**App 0.8.0** (build 7) and **firmware 0.8.0**. New BLE protocol 3: protocol 2 sensors no longer work with this app.
+
+### Sensor firmware
+- **Simpler jump events:** each takeoff and landing is sent once with its timestamp. Provisional events, retractions,
+  confidence, reasons and custom event fields are removed from the detector API and BLE service.
+- **Simpler detector set:** ToFNet is the only built-in detector; the older experimental detectors were removed.
+- **Simpler demo mode:** simulated jumps now use the same timestamp-only event format.
+
+### App
+- Updated to parse protocol 3's fixed 8-byte event layout. Unsupported protocol versions are ignored and warned about.
+
 ## 0.7.1 — unreleased (2026-11-27)
 
 **Firmware 0.7.1** (same protocol 2); the app version is not bumped yet.

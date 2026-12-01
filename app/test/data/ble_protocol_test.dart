@@ -67,74 +67,55 @@ void main() {
     }
   });
 
-  test('event parses the fixed little-endian layout and the extras', () {
+  test('event parses the fixed little-endian protocol 3 layout', () {
     final e = BleProtocol.parseEvent([
-      2, // proto
+      3, // proto
       0x34, 0x12, // jump_id 0x1234
-      0x03, // landing, final
+      0x01, // landing
       0xD2, 0x04, 0x00, 0x00, // 1234 ms
-      87, // confidence
-      0x05, // reasons
-      0xAA, 0xBB, // extras
     ], t)!;
     expect(e.jumpId, 0x1234);
     expect(e.type, JumpEventType.landing);
     expect(e.stage, JumpEventStage.finalized);
     expect(e.deviceTimeMs, 1234);
-    expect(e.confidence, 87);
-    expect(e.reasons, 5);
-    expect(e.extras, [0xAA, 0xBB]);
+    expect(e.confidence, isNull);
+    expect(e.reasons, 0);
+    expect(e.extras, isEmpty);
     expect(e.receivedAt, t);
   });
 
-  test('kind byte: takeoff provisional and retracted; 255 = no confidence', () {
-    final p = BleProtocol.parseEvent([2, 1, 0, 0x00, 0, 0, 0, 0, 255, 0], t)!;
-    expect(p.type, JumpEventType.takeoff);
-    expect(p.stage, JumpEventStage.provisional);
-    expect(p.confidence, isNull);
-    final r = BleProtocol.parseEvent([2, 1, 0, 0x05, 0, 0, 0, 0, 255, 0], t)!;
-    expect(r.type, JumpEventType.landing);
-    expect(r.stage, JumpEventStage.retracted);
-  });
-
-  test('encodeEvent round-trips through parseEvent', () {
+  test('takeoff encoding round-trips through parseEvent', () {
     final bytes = BleProtocol.encodeEvent(
       jumpId: 0xFFFF,
       type: JumpEventType.takeoff,
-      stage: JumpEventStage.finalized,
       deviceTimeMs: 0xFFFFFFFF,
-      confidence: 42,
-      reasons: 0x80,
-      extras: [1, 2, 3],
     );
     final e = BleProtocol.parseEvent(bytes, t)!;
     expect(e.jumpId, 0xFFFF);
     expect(e.type, JumpEventType.takeoff);
     expect(e.stage, JumpEventStage.finalized);
     expect(e.deviceTimeMs, 0xFFFFFFFF);
-    expect(e.confidence, 42);
-    expect(e.reasons, 0x80);
-    expect(e.extras, [1, 2, 3]);
+    expect(e.confidence, isNull);
+    expect(e.reasons, 0);
+    expect(e.extras, isEmpty);
   });
 
   test('malformed events are rejected', () {
-    List<int> ok() => [2, 1, 0, 0, 0, 0, 0, 0, 255, 0];
-    expect(BleProtocol.parseEvent(ok().sublist(0, 9), t), isNull);
-    expect(BleProtocol.parseEvent([...ok(), ...List.filled(11, 0)], t), isNull);
+    List<int> ok() => [3, 1, 0, 0, 0, 0, 0, 0];
+    expect(BleProtocol.parseEvent(ok().sublist(0, 7), t), isNull);
+    expect(BleProtocol.parseEvent([...ok(), 0], t), isNull);
     expect(
       BleProtocol.parseEvent([1, ...ok().sublist(1)], t),
-      isNull,
-    ); // old proto
-    final badStage = ok()..[3] = 0x06; // stage 3
-    expect(BleProtocol.parseEvent(badStage, t), isNull);
+      isNull, // old proto
+    );
+    final badKind = ok()..[3] = 0x02;
+    expect(BleProtocol.parseEvent(badKind, t), isNull);
   });
 
-  test('foreignProtocol names a rejected proto byte, not malformed data', () {
+  test('foreignProtocol names unsupported versions, not malformed data', () {
     expect(BleProtocol.foreignProtocol([1, 1, 0, 0, 0, 0, 0, 0, 255, 0]), 1);
-    expect(
-      BleProtocol.foreignProtocol([2, 1, 0, 0, 0, 0, 0, 0, 255, 0]),
-      isNull,
-    );
+    expect(BleProtocol.foreignProtocol([2, 1, 0, 0, 0, 0, 0, 0]), 2);
+    expect(BleProtocol.foreignProtocol([3, 1, 0, 0, 0, 0, 0, 0]), isNull);
     expect(BleProtocol.foreignProtocol([]), isNull);
   });
 

@@ -14,9 +14,6 @@
 class ImuSampleSource : public TransitionSource {
  public:
   const char* name() const override { return _detector.name(); }
-  const char* fieldsJson() const override { return _detector.fieldsJson(); }
-  const char* reasonsJson() const override { return _detector.reasonsJson(); }
-  const char* confidenceKind() const override { return _detector.confidenceKind(); }
 
   HealthStatus health() const override {
     HealthStatus status;

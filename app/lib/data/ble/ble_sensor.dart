@@ -216,8 +216,7 @@ class BleSensor implements Sensor {
       throw StateError('Jump event characteristic not found (old firmware?)');
     }
 
-    // onValueReceived (not lastValueStream): every notification counts, e.g. a
-    // provisional and a final event arriving back to back.
+    // onValueReceived (not lastValueStream): every notification counts.
     _charSubs.add(
       event.onValueReceived.listen((v) {
         final e = BleProtocol.parseEvent(v, DateTime.now());
@@ -340,31 +339,9 @@ class BleSensor implements Sensor {
     );
   }
 
-  Future<List<int>?> _readJumpChar(String characteristic) async {
-    final c = _findChar(BleProtocol.jumpService, characteristic);
-    if (c == null) return null;
-    try {
-      return await c.read();
-    } catch (_) {
-      return null;
-    }
-  }
-
   @override
-  Future<AlgorithmMetadata> readAlgorithmMetadata() async {
-    Future<String?> readString(String characteristic) async {
-      final v = await _readJumpChar(characteristic);
-      return v == null ? null : BleProtocol.parseUtf8String(v);
-    }
-
-    return AlgorithmMetadata.parse(
-      fieldsJson: await readString(BleProtocol.fieldsCharacteristic),
-      reasonsJson: await readString(BleProtocol.reasonsCharacteristic),
-      confidenceKind: await readString(
-        BleProtocol.confidenceKindCharacteristic,
-      ),
-    );
-  }
+  Future<AlgorithmMetadata> readAlgorithmMetadata() async =>
+      AlgorithmMetadata.none;
 
   void _set(SensorConnectionState s) {
     if (_current == s || _state.isClosed) return;

@@ -42,7 +42,7 @@ class _Record {
   DateTime? landedAt;
 }
 
-/// Combines takeoff/landing events (protocol 2) into [Jump]s.
+/// Combines takeoff/landing events into [Jump]s.
 ///
 /// - A jump appears with its first landing, provided its takeoff is known.
 ///   Flight time = landing - takeoff of the same jump id; contact time =

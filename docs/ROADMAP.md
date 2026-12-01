@@ -37,17 +37,17 @@ app/test/                       domain/, data/, ui/ (ui/harness.dart = app + Moc
 app/tool/                       generate_sounds.dart, generate_branding.ps1, sync_changelog.dart
 ```
 
-Data flow: IMU → detector (`algorithms/`) → `JumpEventPublisher` (ids, stage rules) → BLE Event notification →
+Data flow: IMU → detector (`algorithms/`) → `JumpEventPublisher` (ids, takeoff/landing order) → BLE Event notification →
 `BleSensor` → `JumpAssembler` (jumps, gaps, restarts) → `SessionController` (routine, chart, sounds) → UI.
 
 ## Open: needs real hardware
 
-- [ ] Verify protocol 2 end-to-end over real BLE (firmware `DEMO_MODE 1` and a real detector): two-stage
-      replacement, retraction, metadata reads (including long reads > 22 bytes).
+- [ ] Verify protocol 3 end-to-end over real BLE (firmware `DEMO_MODE 1` and a real detector): timestamp-only
+      takeoff/landing events and event ordering.
 - [ ] Measure the sleep current; consider checking the IMU before `main()` to shorten the ~0.9 s boot per 3 s wake-up
       check (I2C there currently hangs, see `firmware/deep_sleep_test/`).
 - [ ] Read the Device Information fields with a scanner app (e.g. nRF Connect).
-- [ ] Tune `BedCycleJumpDetector` on more trampoline data; verify the other detectors or drop them.
+- [ ] Verify `TofNetJumpDetector` on-device against real trampoline data and confirm it keeps up with the IMU rate.
 - [ ] Real Android 10+ device: scan and permission prompts, foreground-service notification, background connection,
       first scan with Bluetooth off / permissions not yet granted.
 - [ ] Real Android device: chart Pause/Resume, connect/disconnect markers, routine length field (keyboard), theme

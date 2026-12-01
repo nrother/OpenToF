@@ -1,4 +1,5 @@
-/// Raw events emitted by a sensor (protocol 2, see docs/DECISIONS.md).
+/// Raw events emitted by a sensor. Protocol 3 sensors emit final-only,
+/// timestamp-only takeoff and landing events.
 enum JumpEventType { takeoff, landing }
 
 /// `finalized` = the algorithm's refined estimate; `retracted` withdraws an

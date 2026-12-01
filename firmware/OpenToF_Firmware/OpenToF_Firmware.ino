@@ -9,26 +9,9 @@
  *   Libraries          : ArduinoBLE, "Seeed Arduino LSM6DS3" (>= 2.0.8)
  */
 
-// ============================================================================
-// Algorithm selection -- uncomment exactly one block to choose the
-// jump-detection algorithm that gets built.
-// ============================================================================
-
-// #include "algorithms/StaLtaJumpDetector.h"
-// typedef StaLtaJumpDetector ActiveJumpDetector;
-
-// #include "algorithms/AzPipelineJumpDetector.h"
-// typedef AzPipelineJumpDetector ActiveJumpDetector;
-
-// #include "algorithms/AzPipelineBufferedJumpDetector.h"
-// typedef AzPipelineBufferedJumpDetector ActiveJumpDetector;
-
-// #include "algorithms/BedCycleJumpDetector.h"
-// typedef BedCycleJumpDetector ActiveJumpDetector;
-
+// Built-in jump detector.
 #include "algorithms/TofNetJumpDetector.h"
 typedef TofNetJumpDetector ActiveJumpDetector;
-
 
 #include "config/FirmwareConfig.h"
 #include "core/BatteryMonitor.h"
