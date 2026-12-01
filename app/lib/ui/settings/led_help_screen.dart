@@ -123,7 +123,6 @@ class LedHelpScreen extends StatelessWidget {
               timing: l.ledChargeOffTiming,
               meaning: l.ledChargeOffMeaning,
             ),
-            _Paragraph(l.ledRedSource),
           ],
         ),
       ),

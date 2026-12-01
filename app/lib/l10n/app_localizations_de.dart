@@ -47,7 +47,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get startDisabledHint =>
-      'Der Start ist möglich, solange du springst: Der Sprung, in dem du gerade bist, zählt als Sprung 1.';
+      'Der Start ist möglich, solange der:die Springer:in in der Luft ist: Der aktuelle Sprung zählt als Sprung 1.';
 
   @override
   String get routineTitle => 'Übung';
@@ -265,10 +265,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get perJumpBeeps => 'Piepton bei jedem Sprung';
 
   @override
-  String get perJumpBeepsHelp =>
-      'Die Pieptöne können wegen der Bluetooth-Latenz leicht verzögert wirken.';
-
-  @override
   String get finalSound => 'Ton beim letzten Sprung';
 
   @override
@@ -291,7 +287,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get jumpsPerRoutineHelp =>
-      'Eine Übung endet nach dieser Anzahl Sprünge. Gilt für die nächste gestartete Übung.';
+      'Eine Übung endet nach dieser Anzahl Sprünge.';
 
   @override
   String jumpsPerRoutineInvalid(int min, int max) {
@@ -458,8 +454,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get showFlightDelta => 'Änderung zum vorherigen Sprung anzeigen';
 
   @override
-  String get showFlightDeltaHelp =>
-      'Unterschied der Flugzeit in ms (blau = länger, rot = kürzer)';
+  String get showFlightDeltaHelp => 'Unterschied der Flugzeit in Millisekunden';
 
   @override
   String get deltaLabel => 'Δ';
@@ -538,17 +533,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get ledHelpTile => 'LED-Signale';
 
   @override
-  String get ledHelpTileHelp => 'Was die Lichter am Sensor bedeuten';
+  String get ledHelpTileHelp => 'Informationen zu den LEDs am Sensor';
 
   @override
   String get ledHelpTitle => 'LED-Signale';
 
   @override
   String get ledHelpIntro =>
-      'Orange zeigt den Zustand des Sensors, Rot das Laden. Beide sitzen dicht beieinander und sind leicht zu verwechseln. Jeder Balken zeigt etwa 2 s; farbig = an.';
+      'Orange zeigt den Zustand des Sensors, Rot den Ladezustand.';
 
   @override
-  String get ledOrangeSection => 'Oranges Licht';
+  String get ledOrangeSection => 'Orangene LED';
 
   @override
   String get ledWaitingTitle => 'Langsames Blinken';
@@ -557,7 +552,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get ledWaitingTiming => '0,3 s an, 0,7 s aus, fortlaufend';
 
   @override
-  String get ledWaitingMeaning => 'Wach, wartet auf die App.';
+  String get ledWaitingMeaning => 'Sensor ist aktiv, wartet auf die App.';
 
   @override
   String get ledConnectedTitle => 'Dauerhaft an';
@@ -576,7 +571,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get ledGoingToSleepMeaning =>
-      'Schläft ein nach 1 min ohne App und ohne Sprung.';
+      'Sensor wechselt in den Schlafmodus. (Nach 1 min ohne App-Verbidung und ohne Sprung.)';
 
   @override
   String get ledAsleepTitle => 'Aus';
@@ -586,7 +581,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get ledAsleepMeaning =>
-      'Schläft oder Akku leer. Zum Aufwecken schütteln (dauert bis zu 4 s).';
+      'Sensor schläft oder Akku leer. Zum Aufwecken schütteln.';
 
   @override
   String get ledWokeUpTitle => '3-mal kurzes Blinken, dann langsames Blinken';
@@ -595,7 +590,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get ledWokeUpTiming => '0,08 s an, 0,08 s aus, 3-mal';
 
   @override
-  String get ledWokeUpMeaning => 'Durch Bewegung aufgewacht.';
+  String get ledWokeUpMeaning => 'Sensor is durch Bewegung aufgewacht.';
 
   @override
   String get ledErrorTitle => 'Schnelles Blinken ohne Ende';
@@ -605,13 +600,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get ledErrorMeaning =>
-      'Start fehlgeschlagen. Reset drücken oder Strom kurz trennen.';
+      'Firmware-Problem. Reset-Taster drücken oder Akku kurz trennen. Ggf. Hersteller kontaktieren.';
 
   @override
-  String get ledRedSection => 'Rotes Licht (Laden)';
+  String get ledRedSection => 'Rote LED';
 
   @override
-  String get ledRedBody => 'Leuchtet nur, solange USB angeschlossen ist.';
+  String get ledRedBody => 'Zeigt den Zustand des Akku-Ladevorgangs.';
 
   @override
   String get ledChargingTitle => 'Kurzes Aufblitzen etwa einmal pro Sekunde';
@@ -621,7 +616,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get ledChargingMeaning =>
-      'Lädt. Die letzten 10 % können noch 30 min oder länger dauern.';
+      'Akku lädt. (Die letzten 10 % können noch 30 min oder länger dauern.)';
 
   @override
   String get ledChargedTitle => 'Knapp eine Minute an, dann aus';
@@ -630,21 +625,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get ledChargedTiming => 'Dauerlicht für etwa 50 s';
 
   @override
-  String get ledChargedMeaning => 'Voll geladen.';
+  String get ledChargedMeaning => 'Ladevorgang abgeschlossen.';
 
   @override
-  String get ledChargeOffTitle => 'Aus trotz USB-Anschluss';
+  String get ledChargeOffTitle => 'Aus (bei Verbidung zum Ladegerät)';
 
   @override
   String get ledChargeOffTiming => 'Kein Licht';
 
   @override
-  String get ledChargeOffMeaning =>
-      'Meist voll. Ging es nie an, Kabel und Stromquelle prüfen.';
-
-  @override
-  String get ledRedSource =>
-      'Laut Datenblatt des Ladechips; an echten Sensoren ist bisher nur das Blitzen beim Laden bestätigt.';
+  String get ledChargeOffMeaning => 'Akku ist vollständig geladen.';
 
   @override
   String get simRestart => 'Sensor-Neustart simulieren';
@@ -666,7 +656,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Änderungshinweise gibt es nur auf Englisch.';
 
   @override
-  String get changelogAbout => 'Zu den Versionsnummern';
+  String get changelogAbout => 'Informationen zu den Versionsnummern';
 
   @override
   String get changelogLoadFailed =>
@@ -682,7 +672,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get healthSection => 'Sensorzustand';
 
   @override
-  String get sampleRateLabel => 'Abtastrate';
+  String get sampleRateLabel => 'Aktuelle Abtastrate';
 
   @override
   String hertz(String value) {
@@ -693,10 +683,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pllLabel => 'Abtasttakt (PLL)';
 
   @override
-  String get pllLocked => 'Eingerastet';
+  String get pllLocked => 'Stabil';
 
   @override
-  String get pllAcquiring => 'Stellt sich ein…';
+  String get pllAcquiring => 'Wird erfasst…';
 
   @override
   String get pllNotAvailable => 'Nicht verfügbar';

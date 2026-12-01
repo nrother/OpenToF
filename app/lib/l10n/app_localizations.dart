@@ -161,7 +161,7 @@ abstract class AppLocalizations {
   /// No description provided for @startDisabledHint.
   ///
   /// In en, this message translates to:
-  /// **'Start is available while you are jumping: the jump you are in counts as jump 1.'**
+  /// **'Start is available while the gymnast is in the air: the current jump counts as jump 1.'**
   String get startDisabledHint;
 
   /// No description provided for @routineTitle.
@@ -554,12 +554,6 @@ abstract class AppLocalizations {
   /// **'Beep on each jump'**
   String get perJumpBeeps;
 
-  /// No description provided for @perJumpBeepsHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Beeps may feel slightly delayed because of Bluetooth latency.'**
-  String get perJumpBeepsHelp;
-
   /// No description provided for @finalSound.
   ///
   /// In en, this message translates to:
@@ -605,7 +599,7 @@ abstract class AppLocalizations {
   /// No description provided for @jumpsPerRoutineHelp.
   ///
   /// In en, this message translates to:
-  /// **'A routine ends after this many jumps. Applies to the next routine you start.'**
+  /// **'A routine ends after this many jumps.'**
   String get jumpsPerRoutineHelp;
 
   /// No description provided for @jumpsPerRoutineInvalid.
@@ -917,7 +911,7 @@ abstract class AppLocalizations {
   /// No description provided for @showFlightDeltaHelp.
   ///
   /// In en, this message translates to:
-  /// **'Flight time difference in ms (blue = longer, red = shorter)'**
+  /// **'Flight time difference in milliseconds'**
   String get showFlightDeltaHelp;
 
   /// No description provided for @deltaLabel.
@@ -1043,7 +1037,7 @@ abstract class AppLocalizations {
   /// No description provided for @ledHelpTileHelp.
   ///
   /// In en, this message translates to:
-  /// **'What the lights on the sensor mean'**
+  /// **'Information on the sensor\'s LEDs'**
   String get ledHelpTileHelp;
 
   /// No description provided for @ledHelpTitle.
@@ -1055,13 +1049,13 @@ abstract class AppLocalizations {
   /// No description provided for @ledHelpIntro.
   ///
   /// In en, this message translates to:
-  /// **'Orange shows the sensor\'s state, red shows charging. They sit close together and are easy to mix up. Each bar shows about 2 s; coloured = on.'**
+  /// **'Orange shows the sensor\'s state, red shows charging.'**
   String get ledHelpIntro;
 
   /// No description provided for @ledOrangeSection.
   ///
   /// In en, this message translates to:
-  /// **'Orange light'**
+  /// **'Orange LED'**
   String get ledOrangeSection;
 
   /// No description provided for @ledWaitingTitle.
@@ -1079,7 +1073,7 @@ abstract class AppLocalizations {
   /// No description provided for @ledWaitingMeaning.
   ///
   /// In en, this message translates to:
-  /// **'Awake, waiting for the app.'**
+  /// **'Sensor is awake, waiting for the app.'**
   String get ledWaitingMeaning;
 
   /// No description provided for @ledConnectedTitle.
@@ -1115,7 +1109,7 @@ abstract class AppLocalizations {
   /// No description provided for @ledGoingToSleepMeaning.
   ///
   /// In en, this message translates to:
-  /// **'Going to sleep after 1 min without app or jump.'**
+  /// **'Sensor is going to sleep. (After 1 min without app connection or jump.)'**
   String get ledGoingToSleepMeaning;
 
   /// No description provided for @ledAsleepTitle.
@@ -1133,7 +1127,7 @@ abstract class AppLocalizations {
   /// No description provided for @ledAsleepMeaning.
   ///
   /// In en, this message translates to:
-  /// **'Asleep or battery empty. Shake the sensor to wake it (takes up to 4 s).'**
+  /// **'Sensor is asleep or battery empty. Shake the sensor to wake it.'**
   String get ledAsleepMeaning;
 
   /// No description provided for @ledWokeUpTitle.
@@ -1151,7 +1145,7 @@ abstract class AppLocalizations {
   /// No description provided for @ledWokeUpMeaning.
   ///
   /// In en, this message translates to:
-  /// **'Woke up from movement.'**
+  /// **'Sensor woke up from movement.'**
   String get ledWokeUpMeaning;
 
   /// No description provided for @ledErrorTitle.
@@ -1169,19 +1163,19 @@ abstract class AppLocalizations {
   /// No description provided for @ledErrorMeaning.
   ///
   /// In en, this message translates to:
-  /// **'Start-up failed. Press reset or reconnect the power.'**
+  /// **'Firmware problem. Press the reset button or reconnect the battery. If necessary contact the manufacturer.'**
   String get ledErrorMeaning;
 
   /// No description provided for @ledRedSection.
   ///
   /// In en, this message translates to:
-  /// **'Red light (charging)'**
+  /// **'Red LED'**
   String get ledRedSection;
 
   /// No description provided for @ledRedBody.
   ///
   /// In en, this message translates to:
-  /// **'Only works while plugged in via USB.'**
+  /// **'Shows the battery charging state.'**
   String get ledRedBody;
 
   /// No description provided for @ledChargingTitle.
@@ -1199,7 +1193,7 @@ abstract class AppLocalizations {
   /// No description provided for @ledChargingMeaning.
   ///
   /// In en, this message translates to:
-  /// **'Charging. The last 10 % can take another 30 min or more.'**
+  /// **'Battery is charging. (The last 10 % can take another 30 min or more.)'**
   String get ledChargingMeaning;
 
   /// No description provided for @ledChargedTitle.
@@ -1217,13 +1211,13 @@ abstract class AppLocalizations {
   /// No description provided for @ledChargedMeaning.
   ///
   /// In en, this message translates to:
-  /// **'Fully charged.'**
+  /// **'Charging completed.'**
   String get ledChargedMeaning;
 
   /// No description provided for @ledChargeOffTitle.
   ///
   /// In en, this message translates to:
-  /// **'Off while plugged in'**
+  /// **'Off (when connected to a charger)'**
   String get ledChargeOffTitle;
 
   /// No description provided for @ledChargeOffTiming.
@@ -1235,14 +1229,8 @@ abstract class AppLocalizations {
   /// No description provided for @ledChargeOffMeaning.
   ///
   /// In en, this message translates to:
-  /// **'Usually full. If it never lit up, check the cable and power source.'**
+  /// **'Battery is fully charged.'**
   String get ledChargeOffMeaning;
-
-  /// No description provided for @ledRedSource.
-  ///
-  /// In en, this message translates to:
-  /// **'Taken from the charger\'s data sheet; only the charging flash has been confirmed on real sensors.'**
-  String get ledRedSource;
 
   /// No description provided for @simRestart.
   ///
@@ -1313,7 +1301,7 @@ abstract class AppLocalizations {
   /// No description provided for @sampleRateLabel.
   ///
   /// In en, this message translates to:
-  /// **'Sample rate'**
+  /// **'Current sample rate'**
   String get sampleRateLabel;
 
   /// No description provided for @hertz.
@@ -1331,13 +1319,13 @@ abstract class AppLocalizations {
   /// No description provided for @pllLocked.
   ///
   /// In en, this message translates to:
-  /// **'Locked'**
+  /// **'Stable'**
   String get pllLocked;
 
   /// No description provided for @pllAcquiring.
   ///
   /// In en, this message translates to:
-  /// **'Settling…'**
+  /// **'Is detected…'**
   String get pllAcquiring;
 
   /// No description provided for @pllNotAvailable.

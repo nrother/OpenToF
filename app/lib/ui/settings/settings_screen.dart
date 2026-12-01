@@ -243,7 +243,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             SettingsSection(l.feedbackSection),
             SwitchListTile(
               title: Text(l.perJumpBeeps),
-              subtitle: Text(l.perJumpBeepsHelp),
               value: settings.perJumpBeep,
               onChanged: notifier.setPerJumpBeep,
             ),

@@ -47,7 +47,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startDisabledHint =>
-      'Start is available while you are jumping: the jump you are in counts as jump 1.';
+      'Start is available while the gymnast is in the air: the current jump counts as jump 1.';
 
   @override
   String get routineTitle => 'Routine';
@@ -264,10 +264,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get perJumpBeeps => 'Beep on each jump';
 
   @override
-  String get perJumpBeepsHelp =>
-      'Beeps may feel slightly delayed because of Bluetooth latency.';
-
-  @override
   String get finalSound => 'Final jump sound';
 
   @override
@@ -289,8 +285,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get jumpsPerRoutine => 'Jumps per routine';
 
   @override
-  String get jumpsPerRoutineHelp =>
-      'A routine ends after this many jumps. Applies to the next routine you start.';
+  String get jumpsPerRoutineHelp => 'A routine ends after this many jumps.';
 
   @override
   String jumpsPerRoutineInvalid(int min, int max) {
@@ -457,8 +452,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showFlightDelta => 'Show change to previous jump';
 
   @override
-  String get showFlightDeltaHelp =>
-      'Flight time difference in ms (blue = longer, red = shorter)';
+  String get showFlightDeltaHelp => 'Flight time difference in milliseconds';
 
   @override
   String get deltaLabel => 'Δ';
@@ -537,17 +531,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ledHelpTile => 'LED signals';
 
   @override
-  String get ledHelpTileHelp => 'What the lights on the sensor mean';
+  String get ledHelpTileHelp => 'Information on the sensor\'s LEDs';
 
   @override
   String get ledHelpTitle => 'LED signals';
 
   @override
   String get ledHelpIntro =>
-      'Orange shows the sensor\'s state, red shows charging. They sit close together and are easy to mix up. Each bar shows about 2 s; coloured = on.';
+      'Orange shows the sensor\'s state, red shows charging.';
 
   @override
-  String get ledOrangeSection => 'Orange light';
+  String get ledOrangeSection => 'Orange LED';
 
   @override
   String get ledWaitingTitle => 'Slow blinking';
@@ -556,7 +550,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ledWaitingTiming => '0.3 s on, 0.7 s off, repeating';
 
   @override
-  String get ledWaitingMeaning => 'Awake, waiting for the app.';
+  String get ledWaitingMeaning => 'Sensor is awake, waiting for the app.';
 
   @override
   String get ledConnectedTitle => 'On all the time';
@@ -575,7 +569,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ledGoingToSleepMeaning =>
-      'Going to sleep after 1 min without app or jump.';
+      'Sensor is going to sleep. (After 1 min without app connection or jump.)';
 
   @override
   String get ledAsleepTitle => 'Off';
@@ -585,7 +579,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ledAsleepMeaning =>
-      'Asleep or battery empty. Shake the sensor to wake it (takes up to 4 s).';
+      'Sensor is asleep or battery empty. Shake the sensor to wake it.';
 
   @override
   String get ledWokeUpTitle => '3 short blinks, then slow blinking';
@@ -594,7 +588,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ledWokeUpTiming => '0.08 s on, 0.08 s off, 3 times';
 
   @override
-  String get ledWokeUpMeaning => 'Woke up from movement.';
+  String get ledWokeUpMeaning => 'Sensor woke up from movement.';
 
   @override
   String get ledErrorTitle => 'Fast blinking that does not stop';
@@ -604,13 +598,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ledErrorMeaning =>
-      'Start-up failed. Press reset or reconnect the power.';
+      'Firmware problem. Press the reset button or reconnect the battery. If necessary contact the manufacturer.';
 
   @override
-  String get ledRedSection => 'Red light (charging)';
+  String get ledRedSection => 'Red LED';
 
   @override
-  String get ledRedBody => 'Only works while plugged in via USB.';
+  String get ledRedBody => 'Shows the battery charging state.';
 
   @override
   String get ledChargingTitle => 'Short flash about once a second';
@@ -620,7 +614,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ledChargingMeaning =>
-      'Charging. The last 10 % can take another 30 min or more.';
+      'Battery is charging. (The last 10 % can take another 30 min or more.)';
 
   @override
   String get ledChargedTitle => 'On for just under a minute, then off';
@@ -629,21 +623,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ledChargedTiming => 'Steady light for about 50 s';
 
   @override
-  String get ledChargedMeaning => 'Fully charged.';
+  String get ledChargedMeaning => 'Charging completed.';
 
   @override
-  String get ledChargeOffTitle => 'Off while plugged in';
+  String get ledChargeOffTitle => 'Off (when connected to a charger)';
 
   @override
   String get ledChargeOffTiming => 'No light';
 
   @override
-  String get ledChargeOffMeaning =>
-      'Usually full. If it never lit up, check the cable and power source.';
-
-  @override
-  String get ledRedSource =>
-      'Taken from the charger\'s data sheet; only the charging flash has been confirmed on real sensors.';
+  String get ledChargeOffMeaning => 'Battery is fully charged.';
 
   @override
   String get simRestart => 'Simulate sensor restart';
@@ -679,7 +668,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healthSection => 'Sensor health';
 
   @override
-  String get sampleRateLabel => 'Sample rate';
+  String get sampleRateLabel => 'Current sample rate';
 
   @override
   String hertz(String value) {
@@ -690,10 +679,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pllLabel => 'Sample clock (PLL)';
 
   @override
-  String get pllLocked => 'Locked';
+  String get pllLocked => 'Stable';
 
   @override
-  String get pllAcquiring => 'Settling…';
+  String get pllAcquiring => 'Is detected…';
 
   @override
   String get pllNotAvailable => 'Not available';
