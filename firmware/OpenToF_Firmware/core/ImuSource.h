@@ -10,8 +10,8 @@
 
 class ImuSource : public ImuSampleSource {
  public:
-  explicit ImuSource(JumpDetector& detector)
-      : ImuSampleSource(detector), _imu(I2C_MODE, IMU_I2C_ADDRESS) {}
+  ImuSource(JumpDetector& detector, TransitionListener& listener)
+      : ImuSampleSource(detector, listener), _imu(I2C_MODE, IMU_I2C_ADDRESS) {}
 
   bool begin() {
     pinMode(IMU_POWER_PIN, OUTPUT);
@@ -98,10 +98,7 @@ class ImuSource : public ImuSampleSource {
     return (value & 0x08) != 0;                                                        // WU_IA
   }
 
-  bool poll(Transition& out) override {
-    // First hand out anything the detector reported earlier.
-    if (nextTransition(out)) return true;
-
+  void poll() override {
     // Poll the FIFO
     int16_t status = _imu.fifoGetStatus();
     uint16_t words = status & 0x07FF;
@@ -113,14 +110,12 @@ class ImuSource : public ImuSampleSource {
       RawImuSample sample;
       if (!readSample(sample)) {
         noteReadFailure();
-        return false;
+        return;
       }
       const float dt = samplePeriodSeconds();
       processSample(sample, nextSampleTimeUs(), dt);
-
       words -= IMU_WORDS_PER_SAMPLE;
     }
-    return nextTransition(out);
   }
 
  private:

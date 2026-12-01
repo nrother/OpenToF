@@ -9,40 +9,48 @@
 
 static uint32_t usToMs(uint64_t us) { return (uint32_t)((us + 500) / 1000); }
 
-class JumpEventPublisher {
+class JumpEventPublisher : public TransitionListener {
  public:
-  void handle(const Transition& t) {
-    if (t.type == TRANSITION_TAKEOFF) {
-      takeoff(t);
+  void onTransition(TransitionType type, uint64_t timeUs) override {
+    _activity = true;
+    if (type == TRANSITION_TAKEOFF) {
+      takeoff(timeUs);
     } else {
-      landing(t);
+      landing(timeUs);
     }
   }
 
+  bool takeActivity() {
+    const bool activity = _activity;
+    _activity = false;
+    return activity;
+  }
+
  private:
+  bool _activity = false;
   bool _inJump = false;
   uint16_t _jumpId = 0;
 
   static void ignored(const char* why) { LOG(String("event ignored: ") + why); }
 
-  void takeoff(const Transition& t) {
+  void takeoff(uint64_t timeUs) {
     if (_inJump) {
       ignored("takeoff while already airborne");
       return;
     }
     _jumpId++;
     _inJump = true;
-    bleNotifyEvent(_jumpId, false, usToMs(t.timeUs));
-    LOG(String("takeoff  jump=") + _jumpId + " t=" + usToMs(t.timeUs) + " ms");
+    bleNotifyEvent(_jumpId, false, usToMs(timeUs));
+    LOG(String("takeoff  jump=") + _jumpId + " t=" + usToMs(timeUs) + " ms");
   }
 
-  void landing(const Transition& t) {
+  void landing(uint64_t timeUs) {
     if (!_inJump) {
       ignored("landing with no takeoff");
       return;
     }
     _inJump = false;
-    bleNotifyEvent(_jumpId, true, usToMs(t.timeUs));
-    LOG(String("landing  jump=") + _jumpId + " t=" + usToMs(t.timeUs) + " ms");
+    bleNotifyEvent(_jumpId, true, usToMs(timeUs));
+    LOG(String("landing  jump=") + _jumpId + " t=" + usToMs(timeUs) + " ms");
   }
 };

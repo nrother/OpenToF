@@ -10,55 +10,47 @@
 
 class DemoSource : public TransitionSource {
  public:
+  explicit DemoSource(TransitionListener& listener) : _listener(listener) {}
+
   const char* name() const override { return "Demo (simulated jumps)"; }
 
   void begin() {
     _state = ON_BED;
     _nextPhysicalUs = micros64() + (uint64_t)DEMO_START_DELAY_MS * 1000ULL;
     _jumpsInBurst = 0;
-    _count = 0;
-    _head = 0;
+    _pending = false;
   }
 
-  bool poll(Transition& out) override {
+  void poll() override {
     const uint64_t now = micros64();
-    if (_count == 0 && now >= _nextPhysicalUs) simulateNextPhysicalEvent();
-    if (_count == 0 || now < _queue[_head].dueUs) return false;
-    out = _queue[_head].t;
-    _head = (_head + 1) % QUEUE_SIZE;
-    _count--;
-    return true;
+    if (_pending) {
+      if (now < _pendingDueUs) return;
+      _listener.onTransition(_pendingType, _pendingTimeUs);
+      _pending = false;
+      return;
+    }
+    if (now >= _nextPhysicalUs) simulateNextPhysicalEvent();
   }
 
  private:
   enum State { IN_AIR, ON_BED };
-  struct Pending {
-    uint64_t dueUs;  // when to hand it out
-    Transition t;
-  };
-  static const int QUEUE_SIZE = 8;
 
+  TransitionListener& _listener;
   State _state = ON_BED;
   uint64_t _nextPhysicalUs = 0;
   uint16_t _jumpsInBurst = 0;
-  Pending _queue[QUEUE_SIZE];
-  int _head = 0;
-  int _count = 0;
-
-  // Queued in due-time order: every physical event's reports are due before the next one.
-  void enqueue(uint64_t dueUs, TransitionType type, uint64_t timeUs) {
-    if (_count >= QUEUE_SIZE) return;
-    Pending& p = _queue[(_head + _count) % QUEUE_SIZE];
-    p.dueUs = dueUs;
-    p.t.type = type;
-    p.t.timeUs = timeUs;
-    _count++;
-  }
+  bool _pending = false;
+  TransitionType _pendingType = TRANSITION_TAKEOFF;
+  uint64_t _pendingTimeUs = 0;
+  uint64_t _pendingDueUs = 0;
 
   static uint64_t ms(long v) { return (uint64_t)v * 1000ULL; }
 
   void report(TransitionType type, uint64_t at, uint64_t delayUs) {
-    enqueue(at + delayUs, type, at);
+    _pendingType = type;
+    _pendingTimeUs = at;
+    _pendingDueUs = at + delayUs;
+    _pending = true;
   }
 
   void simulateNextPhysicalEvent() {

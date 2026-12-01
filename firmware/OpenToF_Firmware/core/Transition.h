@@ -8,16 +8,17 @@
 
 enum TransitionType : uint8_t { TRANSITION_TAKEOFF, TRANSITION_LANDING };
 
-struct Transition {
-  TransitionType type;
-  uint64_t timeUs;  // when it happened (device time)
+class TransitionListener {
+ public:
+  virtual ~TransitionListener() {}
+  virtual void onTransition(TransitionType type, uint64_t timeUs) = 0;
 };
 
 class TransitionSource {
  public:
   virtual ~TransitionSource() {}
-  // Returns true and fills `out` if a transition happened. Must not block.
-  virtual bool poll(Transition& out) = 0;
+  // Processes the currently available input.
+  virtual void poll() = 0;
 
   // Sources without a sample clock (demo) report the PLL as unavailable (this is the default value).
   virtual HealthStatus health() const { return HealthStatus{}; }

@@ -7,8 +7,8 @@
 
 class SerialReplaySource : public ImuSampleSource {
  public:
-  explicit SerialReplaySource(JumpDetector& detector)
-      : ImuSampleSource(detector) {}
+  SerialReplaySource(JumpDetector& detector, TransitionListener& listener)
+      : ImuSampleSource(detector, listener) {}
 
   bool begin() {
     resetSampleClock();
@@ -19,8 +19,7 @@ class SerialReplaySource : public ImuSampleSource {
     return true;
   }
 
-  bool poll(Transition& out) override {
-    if (nextTransition(out)) return true;
+  void poll() override {
     heartbeat("Serial replay", "bytes waiting = ", Serial.available());
 
     while (Serial.available() >= static_cast<int>(sizeof(RawImuSample))) {
@@ -31,10 +30,7 @@ class SerialReplaySource : public ImuSampleSource {
       }
 
       processSample(sample, nextSampleTimeUs(), samplePeriodSeconds());
-      if (nextTransition(out)) return true;
     }
-
-    return false;
   }
 
  protected:

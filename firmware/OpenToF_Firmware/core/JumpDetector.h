@@ -10,6 +10,8 @@ class JumpDetector {
  public:
   virtual ~JumpDetector() {}
 
+  void setTransitionListener(TransitionListener& listener) { _listener = &listener; }
+
   // Name of your algorithm, e.g. "EnvelopeDetector v3". It is shown over BLE (Software Revision
   // String, at most 32 bytes) so you can see which algorithm is running on a device.
   virtual const char* name() const { return "unnamed detector"; }
@@ -20,32 +22,12 @@ class JumpDetector {
   // Called for every IMU sample, in time order.
   virtual void onSample(const ImuData& s) = 0;
 
-  // ---- used by the firmware to collect what your algorithm reported ----
-  bool nextTransition(Transition& out) {
-    if (_count == 0) return false;
-    out = _queue[_head];
-    _head = (_head + 1) % QUEUE_SIZE;
-    _count--;
-    return true;
-  }
-
  protected:
   // Call when the gymnast leaves or lands on the bed. `timeUs` is when it physically happened
   // on the s.timeUs clock: backdate it if you notice late, or put it slightly ahead if predicted.
-  void takeoff(uint64_t timeUs) { push(TRANSITION_TAKEOFF, timeUs); }
-  void landing(uint64_t timeUs) { push(TRANSITION_LANDING, timeUs); }
+  void takeoff(uint64_t timeUs) { _listener->onTransition(TRANSITION_TAKEOFF, timeUs); }
+  void landing(uint64_t timeUs) { _listener->onTransition(TRANSITION_LANDING, timeUs); }
 
  private:
-  static const int QUEUE_SIZE = 8;
-  Transition _queue[QUEUE_SIZE];
-  int _head = 0;
-  int _count = 0;
-
-  void push(TransitionType type, uint64_t timeUs) {
-    if (_count >= QUEUE_SIZE) return;  // cannot happen if the firmware keeps up
-    Transition& t = _queue[(_head + _count) % QUEUE_SIZE];
-    t.type = type;
-    t.timeUs = timeUs;
-    _count++;
-  }
+  TransitionListener* _listener = nullptr;
 };
