@@ -1,0 +1,167 @@
+name: Build iOS IPA with Codemagic
+
+run-name: Codemagic iOS IPA (${{ inputs.branch }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Git branch to build in Codemagic
+        required: true
+        default: main
+        type: string
+      public_link_days:
+        description: How many days the unauthenticated IPA download link should work
+        required: true
+        default: 7
+        type: number
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and publish public IPA link
+    runs-on: ubuntu-latest
+    timeout-minutes: 190
+
+    steps:
+      - name: Trigger Codemagic workflow
+        id: codemagic
+        uses: codemagic-ci-cd/trigger-codemagic-workflow-action@v3.0.1
+        with:
+          app-id: ${{ vars.CODEMAGIC_APP_ID }}
+          workflow-id: ios-unsigned-ipa
+          token: ${{ secrets.CODEMAGIC_API_TOKEN }}
+          branch: ${{ inputs.branch }}
+
+      - name: Show Codemagic build details
+        shell: bash
+        env:
+          BUILD_ID: ${{ steps.codemagic.outputs.build-id }}
+          BUILD_URL: ${{ steps.codemagic.outputs.build-url }}
+        run: |
+          set -euo pipefail
+          echo "Codemagic build ID: ${BUILD_ID}"
+          echo "Codemagic build page (requires Codemagic login): ${BUILD_URL}"
+          {
+            echo "### Codemagic build"
+            echo "- Build ID: \`${BUILD_ID}\`"
+            echo "- [Open build in Codemagic](${BUILD_URL})"
+            echo "- Status: waiting for completion"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Wait for Codemagic build to finish
+        shell: bash
+        env:
+          CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+          BUILD_ID: ${{ steps.codemagic.outputs.build-id }}
+        run: |
+          set -euo pipefail
+
+          build_api_url="https://api.codemagic.io/builds/${BUILD_ID}"
+          deadline=$((SECONDS + 10800)) # 3 hours
+
+          while (( SECONDS < deadline )); do
+            response="$(curl --fail-with-body --silent --show-error \
+              --retry 3 --retry-delay 5 \
+              -H "x-auth-token: ${CODEMAGIC_API_TOKEN}" \
+              "${build_api_url}")"
+
+            status="$(jq -r '.build.status // .status // empty' <<< "${response}")"
+            echo "Codemagic status: ${status:-unknown}"
+
+            case "${status}" in
+              finished)
+                echo "Codemagic build finished successfully."
+                exit 0
+                ;;
+              failed|canceled|timeout|skipped)
+                echo "Codemagic build ended with status: ${status}"
+                jq '.build // .' <<< "${response}"
+                exit 1
+                ;;
+              "")
+                echo "Could not read build status from Codemagic response:"
+                jq . <<< "${response}"
+                exit 1
+                ;;
+            esac
+
+            sleep 30
+          done
+
+          echo "Timed out while waiting for Codemagic (3 hours). Build ID: ${BUILD_ID}"
+          exit 1
+
+      - name: Create unauthenticated IPA download URL
+        id: public_ipa
+        shell: bash
+        env:
+          CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+          BUILD_ID: ${{ steps.codemagic.outputs.build-id }}
+          PUBLIC_LINK_DAYS: ${{ inputs.public_link_days }}
+        run: |
+          set -euo pipefail
+
+          build_api_url="https://api.codemagic.io/builds/${BUILD_ID}"
+          build_json="$(curl --fail-with-body --silent --show-error \
+            --retry 3 --retry-delay 5 \
+            -H "x-auth-token: ${CODEMAGIC_API_TOKEN}" \
+            "${build_api_url}")"
+
+          # Codemagic's build API currently uses the spelling "artefacts".
+          # Keep the alternatives as a compatibility fallback.
+          artifact_url="$(jq -r '
+            (.build.artefacts // .build.artifacts // .artefacts // .artifacts // [])
+            | map(select(
+                ((.type // "") | ascii_downcase) == "ipa" or
+                ((.name // "") | ascii_downcase | endswith(".ipa")) or
+                ((.url // "") | ascii_downcase | endswith(".ipa"))
+              ))
+            | .[0].url // empty
+          ' <<< "${build_json}")"
+
+          if [[ -z "${artifact_url}" ]]; then
+            echo "No IPA artifact was returned by Codemagic for build ${BUILD_ID}."
+            echo "Confirm the Codemagic workflow publishes the IPA in its artifacts: section."
+            echo "Artifacts returned by Codemagic:"
+            jq '.build.artefacts // .build.artifacts // .artefacts // .artifacts // []' <<< "${build_json}"
+            exit 1
+          fi
+
+          expires_at=$(( $(date +%s) + PUBLIC_LINK_DAYS * 86400 ))
+          public_response="$(curl --fail-with-body --silent --show-error \
+            -H "Content-Type: application/json" \
+            -H "x-auth-token: ${CODEMAGIC_API_TOKEN}" \
+            --data "{\"expiresAt\":${expires_at}}" \
+            -X POST "${artifact_url%/}/public-url")"
+
+          public_url="$(jq -er '.url // empty' <<< "${public_response}")"
+          if [[ -z "${public_url}" ]]; then
+            echo "Codemagic did not return a public URL:"
+            jq . <<< "${public_response}"
+            exit 1
+          fi
+
+          expires_human="$(date -u -d "@${expires_at}" '+%Y-%m-%d %H:%M UTC')"
+
+          echo "public-url=${public_url}" >> "${GITHUB_OUTPUT}"
+          echo "expires-at=${expires_human}" >> "${GITHUB_OUTPUT}"
+
+          echo ""
+          echo "============================================================"
+          echo "PUBLIC IPA DOWNLOAD LINK (no Codemagic login required):"
+          echo "${public_url}"
+          echo "Expires: ${expires_human}"
+          echo "============================================================"
+
+          {
+            echo ""
+            echo "### Unsigned IPA download"
+            echo "**[Download the IPA](${public_url})**"
+            echo ""
+            echo "Public link expires: **${expires_human}**"
+            echo ""
+            echo "> Anyone with this URL can download the IPA until it expires."
+          } >> "${GITHUB_STEP_SUMMARY}"
