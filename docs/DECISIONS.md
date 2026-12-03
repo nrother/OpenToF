@@ -162,6 +162,25 @@ The BLE interface itself is specified in [`PROTOCOL.md`](PROTOCOL.md); this file
   has short patterns for going to sleep, woken up and start-up failure. Full table: `firmware/README.md`.
 - Unverified engineering choices: gyro range ±500 dps, connection interval 7.5–15 ms, advertising interval 100 ms.
 
+## Housing
+
+Details and print/assembly notes: `cad/README.md`.
+
+- **Teardrop pod instead of a box** (2026-11-07): the product owner didn't like "a rectangular box next to the clip".
+  Seen from the top, the housing has a rounded nose at the trampoline end and tapers out to full depth at the USB end
+  (thin where only the battery is, thick where the board sits on top). All outer edges are rounded. The clip keeps
+  the Veriflite profile.
+- **Clip as tall as the pod** (2026-11-08): 24.9 mm instead of the Veriflite's 20 mm, because a clip lower than the
+  pod looked asymmetric. It grips about 25 % harder; to be checked on the first print (`CLIP_H`).
+- **The board rides in the lid** (2026-11-07): the old lid (3 screws, nuts in side slots that open into the cavity,
+  a fork that had to catch the board while closing) was hard to assemble. Now the board is pushed into the lid first
+  and goes in with it. The USB-C opening is a notch open towards the lid, closed by a tongue on the lid.
+- **2 × M2×20 screws from the lid side, nuts pushed in from the bottom** (2026-11-07), instead of 3 × M2×8 with side
+  slots: the nuts can't fall into the cavity, and two screws are enough with the tongue holding the USB end. Still
+  steel threads (no heat-set inserts).
+- **LED: small open hole right over the LED** (2026-11-07) instead of a thin skin over a large window, through which
+  the LED was hard to see. The position is a guess until someone measures the board (`LED_FROM_*` in the script).
+
 ## Open questions
 
 - Real GATT UUIDs (placeholders in app and firmware).
