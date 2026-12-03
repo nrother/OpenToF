@@ -67,74 +67,73 @@ void main() {
     }
   });
 
-  test('event parses the fixed little-endian layout and the extras', () {
+  test('event parses the little-endian layout', () {
     final e = BleProtocol.parseEvent([
-      2, // proto
+      3, // proto
       0x34, 0x12, // jump_id 0x1234
-      0x03, // landing, final
-      0xD2, 0x04, 0x00, 0x00, // 1234 ms
-      87, // confidence
-      0x05, // reasons
-      0xAA, 0xBB, // extras
+      0x01, // landing
+      0xD2, 0x04, 0x01, 0x80, // 0x800104D2 ms
     ], t)!;
     expect(e.jumpId, 0x1234);
     expect(e.type, JumpEventType.landing);
-    expect(e.stage, JumpEventStage.finalized);
-    expect(e.deviceTimeMs, 1234);
-    expect(e.confidence, 87);
-    expect(e.reasons, 5);
-    expect(e.extras, [0xAA, 0xBB]);
+    expect(e.deviceTimeMs, 0x800104D2);
     expect(e.receivedAt, t);
   });
 
-  test('kind byte: takeoff provisional and retracted; 255 = no confidence', () {
-    final p = BleProtocol.parseEvent([2, 1, 0, 0x00, 0, 0, 0, 0, 255, 0], t)!;
-    expect(p.type, JumpEventType.takeoff);
-    expect(p.stage, JumpEventStage.provisional);
-    expect(p.confidence, isNull);
-    final r = BleProtocol.parseEvent([2, 1, 0, 0x05, 0, 0, 0, 0, 255, 0], t)!;
-    expect(r.type, JumpEventType.landing);
-    expect(r.stage, JumpEventStage.retracted);
+  test('kind 0 is a takeoff, 1 a landing; other values are rejected', () {
+    JumpEventType? type(int kind) =>
+        BleProtocol.parseEvent([3, 1, 0, kind, 0, 0, 0, 0], t)?.type;
+    expect(type(0x00), JumpEventType.takeoff);
+    expect(type(0x01), JumpEventType.landing);
+    expect(type(0x02), isNull);
+    expect(type(0x03), isNull);
+    expect(type(0xFF), isNull);
   });
 
   test('encodeEvent round-trips through parseEvent', () {
-    final bytes = BleProtocol.encodeEvent(
-      jumpId: 0xFFFF,
-      type: JumpEventType.takeoff,
-      stage: JumpEventStage.finalized,
-      deviceTimeMs: 0xFFFFFFFF,
-      confidence: 42,
-      reasons: 0x80,
-      extras: [1, 2, 3],
-    );
-    final e = BleProtocol.parseEvent(bytes, t)!;
-    expect(e.jumpId, 0xFFFF);
-    expect(e.type, JumpEventType.takeoff);
-    expect(e.stage, JumpEventStage.finalized);
-    expect(e.deviceTimeMs, 0xFFFFFFFF);
-    expect(e.confidence, 42);
-    expect(e.reasons, 0x80);
-    expect(e.extras, [1, 2, 3]);
+    for (final type in JumpEventType.values) {
+      final bytes = BleProtocol.encodeEvent(
+        jumpId: 0xFFFF,
+        type: type,
+        deviceTimeMs: 0xFFFFFFFF,
+      );
+      expect(bytes, hasLength(BleProtocol.eventLength));
+      expect(bytes[0], BleProtocol.protocolVersion);
+      final e = BleProtocol.parseEvent(bytes, t)!;
+      expect(e.jumpId, 0xFFFF);
+      expect(e.type, type);
+      expect(e.deviceTimeMs, 0xFFFFFFFF);
+    }
+    // Out-of-range values are masked, not spilled into other fields.
+    final e = BleProtocol.parseEvent(
+      BleProtocol.encodeEvent(
+        jumpId: 0x10002,
+        type: JumpEventType.landing,
+        deviceTimeMs: 0x100000005,
+      ),
+      t,
+    )!;
+    expect(e.jumpId, 2);
+    expect(e.deviceTimeMs, 5);
   });
 
   test('malformed events are rejected', () {
-    List<int> ok() => [2, 1, 0, 0, 0, 0, 0, 0, 255, 0];
-    expect(BleProtocol.parseEvent(ok().sublist(0, 9), t), isNull);
-    expect(BleProtocol.parseEvent([...ok(), ...List.filled(11, 0)], t), isNull);
-    expect(
-      BleProtocol.parseEvent([1, ...ok().sublist(1)], t),
-      isNull,
-    ); // old proto
-    final badStage = ok()..[3] = 0x06; // stage 3
-    expect(BleProtocol.parseEvent(badStage, t), isNull);
+    List<int> ok() => [3, 1, 0, 0, 0, 0, 0, 0];
+    expect(BleProtocol.parseEvent(ok(), t), isNotNull);
+    expect(BleProtocol.parseEvent(ok().sublist(0, 7), t), isNull);
+    expect(BleProtocol.parseEvent([...ok(), 0], t), isNull);
+    expect(BleProtocol.parseEvent([], t), isNull);
+    // Protocol 2 events (10+ bytes) and other versions.
+    expect(BleProtocol.parseEvent([2, 1, 0, 3, 0, 0, 0, 0, 255, 0], t), isNull);
+    expect(BleProtocol.parseEvent([2, ...ok().sublist(1)], t), isNull);
+    expect(BleProtocol.parseEvent([4, ...ok().sublist(1)], t), isNull);
   });
 
   test('foreignProtocol names a rejected proto byte, not malformed data', () {
-    expect(BleProtocol.foreignProtocol([1, 1, 0, 0, 0, 0, 0, 0, 255, 0]), 1);
-    expect(
-      BleProtocol.foreignProtocol([2, 1, 0, 0, 0, 0, 0, 0, 255, 0]),
-      isNull,
-    );
+    expect(BleProtocol.foreignProtocol([2, 1, 0, 0, 0, 0, 0, 0, 255, 0]), 2);
+    expect(BleProtocol.foreignProtocol([4]), 4);
+    expect(BleProtocol.foreignProtocol([3, 1, 0, 0, 0, 0, 0, 0]), isNull);
+    expect(BleProtocol.foreignProtocol([3]), isNull);
     expect(BleProtocol.foreignProtocol([]), isNull);
   });
 
@@ -157,6 +156,22 @@ void main() {
       'OpenToF',
     );
     expect(BleProtocol.parseUtf8String([]), isNull);
+  });
+
+  test('OpenToF UUIDs match PROTOCOL.md and the firmware (BleUuids.h)', () {
+    expect(BleProtocol.jumpService, '6f70656e-546f-4600-0001-000000000000');
+    expect(
+      BleProtocol.nameCharacteristic,
+      '6f70656e-546f-4600-0004-000000000000',
+    );
+    expect(
+      BleProtocol.eventCharacteristic,
+      '6f70656e-546f-4600-0005-000000000000',
+    );
+    expect(
+      BleProtocol.healthCharacteristic,
+      '6f70656e-546f-4600-000b-000000000000',
+    );
   });
 
   test('device information UUIDs are the Bluetooth SIG assigned numbers', () {

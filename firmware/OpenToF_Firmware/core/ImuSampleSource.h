@@ -14,9 +14,6 @@
 class ImuSampleSource : public TransitionSource {
  public:
   const char* name() const override { return _detector.name(); }
-  const char* fieldsJson() const override { return _detector.fieldsJson(); }
-  const char* reasonsJson() const override { return _detector.reasonsJson(); }
-  const char* confidenceKind() const override { return _detector.confidenceKind(); }
 
   HealthStatus health() const override {
     HealthStatus status;
@@ -38,8 +35,10 @@ class ImuSampleSource : public TransitionSource {
 
   static_assert(sizeof(RawImuSample) == 12, "Unexpected IMU sample size");
 
-  explicit ImuSampleSource(JumpDetector& detector)
-      : _detector(detector), _sampleRatePll(IMU_SAMPLE_RATE_HZ) {}
+  ImuSampleSource(JumpDetector& detector, TransitionListener& listener)
+      : _detector(detector), _sampleRatePll(IMU_SAMPLE_RATE_HZ) {
+    _detector.setTransitionListener(listener);
+  }
 
   void beginSamples() {
     const uint32_t now = millis();
@@ -51,8 +50,6 @@ class ImuSampleSource : public TransitionSource {
     _i2cFailuresSinceHeartbeat = 0;
     _detector.begin();
   }
-
-  bool nextTransition(Transition& out) { return _detector.nextTransition(out); }
 
   float sampleRateHz() const { return _sampleRatePll.rateHz(); }
 

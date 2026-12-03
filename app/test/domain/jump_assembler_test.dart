@@ -1,281 +1,196 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:opentof_app/domain/algorithm_metadata.dart';
 import 'package:opentof_app/domain/jump.dart';
 import 'package:opentof_app/domain/jump_assembler.dart';
 import 'package:opentof_app/domain/sensor_events.dart';
 
 final t0 = DateTime(2026, 1, 1);
 
-JumpEvent ev(
-  int id,
-  JumpEventType type,
-  int t, {
-  JumpEventStage stage = JumpEventStage.finalized,
-  int? confidence,
-  int reasons = 0,
-  List<int> extras = const [],
-}) => JumpEvent(
+JumpEvent ev(int id, JumpEventType type, int t) => JumpEvent(
   jumpId: id,
   type: type,
-  stage: stage,
   deviceTimeMs: t,
   receivedAt: t0.add(Duration(milliseconds: t)),
-  confidence: confidence,
-  reasons: reasons,
-  extras: extras,
 );
 
-JumpEvent takeoff(int id, int t, {JumpEventStage? stage, int? confidence}) =>
-    ev(
-      id,
-      JumpEventType.takeoff,
-      t,
-      stage: stage ?? JumpEventStage.finalized,
-      confidence: confidence,
-    );
-JumpEvent landing(int id, int t, {JumpEventStage? stage, int? confidence}) =>
-    ev(
-      id,
-      JumpEventType.landing,
-      t,
-      stage: stage ?? JumpEventStage.finalized,
-      confidence: confidence,
-    );
-JumpEvent retracted(int id, JumpEventType type) =>
-    ev(id, type, 0, stage: JumpEventStage.retracted);
+JumpEvent takeoff(int id, int t) => ev(id, JumpEventType.takeoff, t);
+JumpEvent landing(int id, int t) => ev(id, JumpEventType.landing, t);
 
-Jump added(JumpUpdate? u) => (u! as JumpAdded).jump;
-Jump changed(JumpUpdate? u) => (u! as JumpChanged).jump;
+/// Feeds a takeoff and a landing; returns the jump the landing completed.
+Jump? jump(JumpAssembler a, int id, int takeoffMs, int landingMs) {
+  expect(a.onEvent(takeoff(id, takeoffMs)), isNull);
+  return a.onEvent(landing(id, landingMs));
+}
 
 void main() {
-  test('a jump appears with its landing: flight = landing - takeoff', () {
+  test('a jump is complete with its landing: flight = landing - takeoff', () {
     final a = JumpAssembler();
     expect(a.onEvent(takeoff(1, 1000)), isNull);
-    final j = added(a.onEvent(landing(1, 2150)));
+    final j = a.onEvent(landing(1, 2150))!;
     expect(j.flightMs, 1150);
     expect(j.contactMs, isNull); // no previous landing
-    expect(j.isFinal, isTrue);
     expect(j.missedEvent, isFalse);
     expect(j.landedAt, t0.add(const Duration(milliseconds: 2150)));
   });
 
   test('contact time = takeoff - previous landing', () {
     final a = JumpAssembler();
-    a.onEvent(takeoff(1, 1000));
-    a.onEvent(landing(1, 2000));
-    a.onEvent(takeoff(2, 2230));
-    final j = added(a.onEvent(landing(2, 3300)));
-    expect(j.contactMs, 230);
-    expect(j.flightMs, 1070);
-  });
-
-  test('provisional values are replaced by the final ones', () {
-    final a = JumpAssembler();
-    a.onEvent(takeoff(1, 1005, stage: JumpEventStage.provisional));
-    final first = added(
-      a.onEvent(landing(1, 2010, stage: JumpEventStage.provisional)),
-    );
-    expect(first.isFinal, isFalse);
-    expect(first.flightMs, 1005);
-
-    final t = changed(a.onEvent(takeoff(1, 1000)));
-    expect(t.serial, first.serial);
-    expect(t.flightMs, 1010);
-    expect(t.isFinal, isFalse); // landing still provisional
-
-    final l = changed(a.onEvent(landing(1, 2000)));
-    expect(l.flightMs, 1000);
-    expect(l.isFinal, isTrue);
-    expect(l.landedAt, first.landedAt); // keeps the first receive time
-  });
-
-  test('a stale provisional after the final is ignored', () {
-    final a = JumpAssembler();
-    a.onEvent(takeoff(1, 1000));
-    a.onEvent(landing(1, 2000));
-    expect(
-      a.onEvent(landing(1, 2500, stage: JumpEventStage.provisional)),
-      isNull,
-    );
-  });
-
-  test('a retracted landing removes the jump; a new landing re-adds it', () {
-    final a = JumpAssembler();
-    a.onEvent(takeoff(1, 1000));
-    final fake = added(
-      a.onEvent(landing(1, 1500, stage: JumpEventStage.provisional)),
-    );
-    final removed = a.onEvent(retracted(1, JumpEventType.landing));
-    expect((removed! as JumpRemoved).serial, fake.serial);
-
-    final real = added(a.onEvent(landing(1, 2100)));
-    expect(real.flightMs, 1100);
-    expect(real.serial, isNot(fake.serial));
-  });
-
-  test('a retracted takeoff drops the jump silently, no gap warning', () {
-    final a = JumpAssembler();
-    a.onEvent(takeoff(1, 1000));
-    a.onEvent(landing(1, 2000));
-    a.onEvent(takeoff(2, 2200, stage: JumpEventStage.provisional));
-    expect(a.onEvent(retracted(2, JumpEventType.takeoff)), isNull);
-    a.onEvent(takeoff(3, 2250));
-    final j = added(a.onEvent(landing(3, 3250)));
+    jump(a, 1, 1000, 2000);
+    final j = jump(a, 2, 2250, 3400)!;
+    expect(j.contactMs, 250);
+    expect(j.flightMs, 1150);
     expect(j.missedEvent, isFalse);
-    expect(j.contactMs, 250); // from jump 1's landing: jump 2 never happened
   });
 
-  test('a jump id gap flags the next jump', () {
+  test('a series of jumps keeps measuring contact and flight', () {
     final a = JumpAssembler();
-    a.onEvent(takeoff(1, 1000));
-    a.onEvent(landing(1, 2000));
-    a.onEvent(takeoff(3, 5000));
-    expect(added(a.onEvent(landing(3, 6000))).missedEvent, isTrue);
+    final jumps = [
+      for (var i = 1; i <= 5; i++) jump(a, i, i * 1000, i * 1000 + 700)!,
+    ];
+    expect(jumps.map((j) => j.flightMs), everyElement(700));
+    expect(jumps.first.contactMs, isNull);
+    expect(jumps.skip(1).map((j) => j.contactMs), everyElement(300));
+    expect(jumps.map((j) => j.missedEvent), everyElement(isFalse));
+  });
+
+  test('a jump id gap flags the next jump and drops its contact time', () {
+    final a = JumpAssembler();
+    jump(a, 1, 1000, 2000);
+    final j = jump(a, 3, 4000, 5000)!;
+    expect(j.missedEvent, isTrue);
+    expect(j.contactMs, isNull); // the landing before it (id 2) is unknown
+    // The jump after it is fine again.
+    expect(jump(a, 4, 5200, 6000)!.missedEvent, isFalse);
   });
 
   test('a lost landing flags the next jump', () {
     final a = JumpAssembler();
-    a.onEvent(takeoff(1, 1000));
-    a.onEvent(landing(1, 2000));
-    a.onEvent(takeoff(2, 2200)); // its landing never arrives
-    a.onEvent(takeoff(3, 3500));
-    final j = added(a.onEvent(landing(3, 4500)));
+    jump(a, 1, 1000, 2000);
+    a.onEvent(takeoff(2, 2200)); // landing 2 lost
+    final j = jump(a, 3, 4000, 5000)!;
     expect(j.missedEvent, isTrue);
     expect(j.contactMs, isNull);
   });
 
+  test('a lost takeoff: the landing yields no jump and flags the next', () {
+    final a = JumpAssembler();
+    jump(a, 1, 1000, 2000);
+    expect(a.onEvent(landing(2, 3000)), isNull); // takeoff 2 lost
+    final j = jump(a, 3, 3300, 4000)!;
+    expect(j.missedEvent, isTrue);
+    expect(j.contactMs, 300); // landing 2 is known
+  });
+
+  test('a landing for a different id than the open takeoff is no jump', () {
+    final a = JumpAssembler();
+    a.onEvent(takeoff(1, 1000));
+    expect(a.onEvent(landing(2, 2000)), isNull);
+  });
+
+  test('a second landing of the same id is no second jump', () {
+    final a = JumpAssembler();
+    jump(a, 1, 1000, 2000);
+    expect(a.onEvent(landing(1, 2100)), isNull);
+  });
+
   test('connecting mid-flight: a lone first landing is no warning', () {
     final a = JumpAssembler();
-    expect(a.onEvent(landing(7, 2000)), isNull);
-    a.onEvent(takeoff(8, 2200));
-    final j = added(a.onEvent(landing(8, 3200)));
+    expect(a.onEvent(landing(7, 1000)), isNull);
+    final j = jump(a, 8, 1200, 2200)!;
     expect(j.missedEvent, isFalse);
     expect(j.contactMs, 200);
   });
 
+  test('the first id after connecting never landing is no warning', () {
+    final a = JumpAssembler();
+    a.onEvent(takeoff(5, 1000)); // first id seen, its landing lost
+    expect(jump(a, 6, 3000, 4000)!.missedEvent, isFalse);
+  });
+
+  test('a later incomplete id is a warning', () {
+    final a = JumpAssembler();
+    a.onEvent(landing(4, 500)); // baseline
+    a.onEvent(takeoff(5, 1000)); // landing lost
+    expect(jump(a, 6, 3000, 4000)!.missedEvent, isTrue);
+  });
+
   test('a jump id far behind is a sensor restart: new baseline', () {
     final a = JumpAssembler();
-    a.onEvent(takeoff(50, 1000));
-    a.onEvent(landing(50, 2000));
-    a.onEvent(takeoff(1, 300));
-    final j = added(a.onEvent(landing(1, 1300)));
+    jump(a, 500, 100000, 101000);
+    final j = jump(a, 1, 102000, 103000)!; // ids start over, time goes on
     expect(j.missedEvent, isFalse);
-    expect(j.flightMs, 1000);
+    expect(j.contactMs, isNull);
+    expect(jump(a, 2, 103300, 104000)!.contactMs, 300);
   });
+
+  test(
+    'a jump id exactly 0x8000 behind is a restart, 0x7FFF ahead is a gap',
+    () {
+      final a = JumpAssembler();
+      jump(a, 0x8000, 1000, 2000);
+      expect(jump(a, 0, 3000, 4000)!.missedEvent, isFalse); // 0x8000 back
+      final b = JumpAssembler();
+      jump(b, 0, 1000, 2000);
+      expect(jump(b, 0x7FFF, 3000, 4000)!.missedEvent, isTrue); // ahead
+    },
+  );
 
   test('a device time going backwards is a sensor restart', () {
     final a = JumpAssembler();
-    a.onEvent(takeoff(1, 1000));
-    a.onEvent(landing(1, 2000));
-    a.onEvent(takeoff(2, 2200));
-    a.onEvent(landing(2, 3200));
-    // Same-looking next id, but the clock restarted: no gap warning and no
-    // contact time from the old clock.
-    final t = a.onEvent(takeoff(3, 400));
-    expect(t, isNull);
-    final j = added(a.onEvent(landing(3, 1400)));
+    jump(a, 1, 50000, 51000);
+    jump(a, 2, 51200, 52000);
+    // Rebooted with an id that happens to continue: no gap, no contact time.
+    final j = jump(a, 3, 100, 900)!;
     expect(j.missedEvent, isFalse);
     expect(j.contactMs, isNull);
-    expect(j.flightMs, 1000);
-    // Normal bookkeeping continues afterwards.
-    final next = added(
-      a.onEvent(takeoff(4, 1600)) ?? a.onEvent(landing(4, 2600)),
-    );
-    expect(next.contactMs, 200);
+    expect(j.flightMs, 800);
   });
 
-  test('a restart with a gap-free id does not flag the first jump', () {
+  test('a restart mid-jump drops the open takeoff', () {
     final a = JumpAssembler();
-    a.onEvent(takeoff(5, 9000));
-    a.onEvent(landing(5, 10000));
-    a.onEvent(takeoff(6, 100)); // id +1 but clock back
-    final j = added(a.onEvent(landing(6, 1100)));
+    jump(a, 1, 50000, 51000);
+    a.onEvent(takeoff(2, 51200));
+    // Rebooted: the landing of the new id 2 must not pair with the old
+    // takeoff 2.
+    expect(a.onEvent(landing(2, 100)), isNull);
+  });
+
+  test('an equal device time is no restart', () {
+    final a = JumpAssembler();
+    jump(a, 1, 1000, 2000);
+    final j = jump(a, 2, 2000, 3000)!; // takeoff at the landing time
+    expect(j.contactMs, 0);
     expect(j.missedEvent, isFalse);
-    expect(j.contactMs, isNull);
-  });
-
-  test('retractions (device time 0) do not count as a restart', () {
-    final a = JumpAssembler();
-    a.onEvent(takeoff(1, 1000));
-    a.onEvent(landing(1, 2000));
-    a.onEvent(takeoff(2, 2200));
-    final fake = added(
-      a.onEvent(landing(2, 2900, stage: JumpEventStage.provisional)),
-    );
-    expect(
-      (a.onEvent(retracted(2, JumpEventType.landing))! as JumpRemoved).serial,
-      fake.serial,
-    );
-    final real = added(a.onEvent(landing(2, 3300)));
-    expect(real.contactMs, 200); // jump 1's landing is still known
-    expect(real.missedEvent, isFalse);
-  });
-
-  test('a provisional-to-final refinement of the same time is no restart', () {
-    final a = JumpAssembler();
-    a.onEvent(takeoff(1, 1000));
-    added(a.onEvent(landing(1, 2000, stage: JumpEventStage.provisional)));
-    changed(a.onEvent(landing(1, 2000)));
   });
 
   test('jump ids and device times wrap around', () {
     final a = JumpAssembler();
-    a.onEvent(takeoff(0xFFFF, 0xFFFFFF00));
-    a.onEvent(landing(0xFFFF, 0xFFFFFFF0));
-    a.onEvent(takeoff(0, 0x100));
-    final j = added(a.onEvent(landing(0, 0x500)));
+    const landed = 0xFFFFFF00;
+    jump(a, 0xFFFF, landed - 1000, landed);
+    // Takeoff just before the 32-bit wrap, landing after it.
+    final j = jump(a, 0, landed + 200, landed + 1200 - 0x100000000)!;
     expect(j.missedEvent, isFalse);
-    expect(j.contactMs, 0x110);
-    expect(j.flightMs, 0x400);
+    expect(j.contactMs, 200);
+    expect(j.flightMs, 1000);
   });
 
-  test('reset forgets the baseline', () {
+  test('a device time far ahead (half the range) is no restart', () {
     final a = JumpAssembler();
-    a.onEvent(takeoff(1, 1000));
-    a.onEvent(landing(1, 2000));
+    jump(a, 1, 1000, 2000);
+    final j = jump(a, 2, 2000 + 0x7FFFFFFF, 3000 + 0x7FFFFFFF)!;
+    expect(j.contactMs, 0x7FFFFFFF);
+  });
+
+  test('reset forgets the baseline and the open takeoff', () {
+    final a = JumpAssembler();
+    jump(a, 1, 1000, 2000);
+    a.onEvent(takeoff(2, 2200));
     a.reset();
-    a.onEvent(takeoff(5, 100));
-    expect(added(a.onEvent(landing(5, 1100))).missedEvent, isFalse);
-  });
-
-  test('confidence, reasons and custom fields', () {
-    final a = JumpAssembler(
-      metadata: AlgorithmMetadata.parse(
-        fieldsJson:
-            '[{"id":"pi","name":"Push","t":"u8","on":"T","na":255},'
-            '{"id":"li","name":"Land","t":"u16","on":"L","scale":0.5}]',
-        reasonsJson: '["weak push","clipped"]',
-        confidenceKind: 'heuristic',
-      ),
-    );
-    a.onEvent(
-      ev(1, JumpEventType.takeoff, 1000, confidence: 80, extras: [255]),
-    );
-    final j = added(
-      a.onEvent(
-        ev(
-          1,
-          JumpEventType.landing,
-          2000,
-          confidence: 40,
-          reasons: 0x2,
-          extras: [0x10, 0x01],
-        ),
-      ),
-    );
-    expect(j.confidence, 40);
-    expect(j.reasons, ['clipped']);
-    expect(j.fields, {'li': 136}); // 0x0110 * 0.5; pi not available
-    expect(j.isUncertain, isTrue);
-  });
-
-  test('no confidence given: not uncertain', () {
-    final a = JumpAssembler();
-    a.onEvent(takeoff(1, 1000));
-    final j = added(a.onEvent(landing(1, 2000)));
-    expect(j.confidence, isNull);
-    expect(j.reasons, isEmpty);
-    expect(j.fields, isEmpty);
-    expect(j.isUncertain, isFalse);
+    expect(a.onEvent(landing(2, 3000)), isNull); // takeoff 2 forgotten
+    final b = JumpAssembler();
+    jump(b, 1, 1000, 2000);
+    b.reset();
+    final j = jump(b, 9, 4000, 5000)!; // no gap to id 1 any more
+    expect(j.missedEvent, isFalse);
+    expect(j.contactMs, isNull);
   });
 }

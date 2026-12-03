@@ -3,18 +3,15 @@
 #pragma once
 
 // ============================================================================
-// OpenToF custom protocol, version 2 (PROTOCOL_VERSION)
+// OpenToF custom protocol, version 3 (PROTOCOL_VERSION)
 // ============================================================================
 // see ../docs/PROTOCOL.md for details
 
-#define PROTOCOL_VERSION 2
+#define PROTOCOL_VERSION 3
 
 #define UUID_JUMP_SERVICE "6f70656e-546f-4600-0001-000000000000"
 #define UUID_NAME "6f70656e-546f-4600-0004-000000000000"
 #define UUID_EVENT "6f70656e-546f-4600-0005-000000000000"
-#define UUID_FIELDS "6f70656e-546f-4600-0007-000000000000"
-#define UUID_REASONS "6f70656e-546f-4600-0008-000000000000"
-#define UUID_CONFIDENCE_KIND "6f70656e-546f-4600-0009-000000000000"
 #define UUID_HEALTH "6f70656e-546f-4600-000b-000000000000"
 
 // Human-readable descriptions of the custom characteristics. They are sent as GATT
@@ -22,9 +19,6 @@
 // A service cannot carry a description, the standard characteristics are well-known.
 #define SIG_DESC_USER_DESCRIPTION "2901"
 #define DESC_EVENT "Detected events"
-#define DESC_FIELDS "Custom event fields metadata"
-#define DESC_REASONS "Reason bit metadata"
-#define DESC_CONFIDENCE_KIND "Confidence kind"
 #define DESC_NAME "Device name"
 #define DESC_HEALTH "Device health"
 

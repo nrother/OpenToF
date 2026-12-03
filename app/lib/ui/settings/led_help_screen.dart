@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
-import 'sensor_screen.dart';
+import '../widgets/info_widgets.dart';
 
 /// Help page: what the LEDs on the sensor mean. Opened from Settings.
 ///
@@ -123,7 +123,6 @@ class LedHelpScreen extends StatelessWidget {
               timing: l.ledChargeOffTiming,
               meaning: l.ledChargeOffMeaning,
             ),
-            _Paragraph(l.ledRedSource),
           ],
         ),
       ),

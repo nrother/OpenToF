@@ -10,6 +10,7 @@ import '../data/foreground_service.dart';
 import '../data/sensor/mock_sensor.dart';
 import '../data/sensor/sensor.dart';
 import '../data/settings_repository.dart';
+import '../domain/app_settings.dart';
 import '../domain/changelog.dart';
 import 'session.dart';
 
@@ -47,41 +48,18 @@ class SettingsNotifier extends Notifier<AppSettings> {
     ref.read(settingsRepositoryProvider).save(s);
   }
 
-  void setInactivityTimeout(int seconds) => _set(
-    state.copyWith(
-      inactivityTimeoutSeconds: seconds.clamp(
-        AppSettings.minTimeoutSeconds,
-        AppSettings.maxTimeoutSeconds,
-      ),
-    ),
-  );
-
+  void setInactivityTimeout(int v) =>
+      _set(state.copyWith(inactivityTimeoutSeconds: v));
   void setPerJumpBeep(bool v) => _set(state.copyWith(perJumpBeep: v));
   void setFinalBeep(bool v) => _set(state.copyWith(finalBeep: v));
   void setWindowSeconds(int v) => _set(state.copyWith(windowSeconds: v));
-  void setJumpsPerRoutine(int v) => _set(
-    state.copyWith(
-      jumpsPerRoutine: v.clamp(
-        AppSettings.minJumpsPerRoutine,
-        AppSettings.maxJumpsPerRoutine,
-      ),
-    ),
-  );
+  void setJumpsPerRoutine(int v) => _set(state.copyWith(jumpsPerRoutine: v));
   void setUseMockSensor(bool v) => _set(state.copyWith(useMockSensor: v));
   void setThemeMode(AppThemeMode v) => _set(state.copyWith(themeMode: v));
   void setLanguage(AppLanguage v) => _set(state.copyWith(language: v));
   void setShowContactTime(bool v) => _set(state.copyWith(showContactTime: v));
   void setShowTotalTime(bool v) => _set(state.copyWith(showTotalTime: v));
   void setShowFlightDelta(bool v) => _set(state.copyWith(showFlightDelta: v));
-  void setShowJumpDetails(bool v) => _set(state.copyWith(showJumpDetails: v));
-  void setDetailVisible(String key, bool visible) => _set(
-    state.copyWith(
-      hiddenDetails: [
-        ...state.hiddenDetails.where((k) => k != key),
-        if (!visible) key,
-      ],
-    ),
-  );
 
   void pair(String id, String? name) => _set(state.withPaired(id, name));
   void unpair() => _set(state.withPaired(null, null));
@@ -130,7 +108,7 @@ final foregroundServiceProvider = Provider<void>((ref) {
   final paired = ref.watch(settingsProvider.select((s) => s.isPaired));
   final language = ref.watch(settingsProvider.select((s) => s.language));
   if (paired) {
-    ForegroundService.startLocalized(language.locale);
+    ForegroundService.startLocalized(language.languageCode);
   } else {
     ForegroundService.stop();
   }

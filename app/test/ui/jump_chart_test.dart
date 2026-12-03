@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opentof_app/domain/jump.dart';
+import 'package:opentof_app/domain/timeline.dart';
 import 'package:opentof_app/ui/main/jump_chart.dart';
 
 final now = DateTime(2026, 1, 1, 12);
@@ -15,10 +16,10 @@ void main() {
   test(
     'window is time based: includes now, excludes older and future jumps',
     () {
-      expect(jumpInWindow(jumpAgo(0), now, window), isTrue);
-      expect(jumpInWindow(jumpAgo(30), now, window), isTrue);
-      expect(jumpInWindow(jumpAgo(31), now, window), isFalse);
-      expect(jumpInWindow(jumpAgo(-1), now, window), isFalse);
+      expect(inWindow(jumpAgo(0).landedAt, now, window), isTrue);
+      expect(inWindow(jumpAgo(30).landedAt, now, window), isTrue);
+      expect(inWindow(jumpAgo(31).landedAt, now, window), isFalse);
+      expect(inWindow(jumpAgo(-1).landedAt, now, window), isFalse);
     },
   );
 

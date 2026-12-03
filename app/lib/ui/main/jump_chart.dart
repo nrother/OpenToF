@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/chart_event.dart';
 import '../../domain/jump.dart';
+import '../../domain/timeline.dart';
 
 /// Bar chart of flight times over a rolling, time-proportional window
 /// ending at [now]. One bar per jump, positioned at its landing time.
@@ -19,7 +20,6 @@ class JumpChart extends StatelessWidget {
     required this.nowLabel,
     this.events = const [],
     this.height = 180,
-    this.onJumpTap,
   });
 
   final List<Jump> jumps;
@@ -32,34 +32,13 @@ class JumpChart extends StatelessWidget {
   final String nowLabel;
   final double height;
 
-  /// Called with the bar nearest to a tap (within a finger's width); null
-  /// disables tapping.
-  final void Function(Jump)? onJumpTap;
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       height: height,
       width: double.infinity,
-      child: LayoutBuilder(
-        builder: (context, constraints) => GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapUp: onJumpTap == null
-              ? null
-              : (d) {
-                  final j = jumpAtX(
-                    jumps,
-                    now,
-                    window,
-                    constraints.maxWidth,
-                    d.localPosition.dx,
-                  );
-                  if (j != null) onJumpTap!(j);
-                },
-          child: _paint(context, scheme),
-        ),
-      ),
+      child: _paint(context, scheme),
     );
   }
 
@@ -104,43 +83,6 @@ Color chartEventColor(ChartEventType t, ColorScheme scheme) => switch (t) {
   ChartEventType.routineStopped => scheme.secondary,
   ChartEventType.implausibleJump => scheme.error,
 };
-
-/// True if an event falls inside the window ending at [now].
-bool eventInWindow(ChartEvent e, DateTime now, Duration window) =>
-    !e.at.isBefore(now.subtract(window)) && !e.at.isAfter(now);
-
-/// The visible jump whose bar is nearest to [x] (in a chart [width] wide),
-/// if one is within 16 px.
-Jump? jumpAtX(
-  List<Jump> jumps,
-  DateTime now,
-  Duration window,
-  double width,
-  double x,
-) {
-  final left = JumpChartPainter._left;
-  final plotWidth = width - left - JumpChartPainter._right;
-  final start = now.subtract(window);
-  Jump? best;
-  var bestDist = 16.0;
-  for (final j in jumps) {
-    if (!jumpInWindow(j, now, window)) continue;
-    final frac =
-        j.landedAt.difference(start).inMilliseconds / window.inMilliseconds;
-    final dist = (left + frac * plotWidth - x).abs();
-    if (dist <= bestDist) {
-      best = j;
-      bestDist = dist;
-    }
-  }
-  return best;
-}
-
-/// True if [jump] falls inside the window ending at [now].
-bool jumpInWindow(Jump jump, DateTime now, Duration window) {
-  final start = now.subtract(window);
-  return !jump.landedAt.isBefore(start) && !jump.landedAt.isAfter(now);
-}
 
 /// Upper y-axis bound in seconds: at least 1 s, rounded up to 0.5 s steps.
 double chartYMax(Iterable<Jump> visible) {
@@ -198,7 +140,9 @@ class JumpChartPainter extends CustomPainter {
       size.height - _bottom,
     );
     final style = textStyle.copyWith(color: textColor);
-    final visible = jumps.where((j) => jumpInWindow(j, now, window)).toList();
+    final visible = jumps
+        .where((j) => inWindow(j.landedAt, now, window))
+        .toList();
     final yMax = chartYMax(visible);
 
     final grid = Paint()
@@ -256,7 +200,7 @@ class JumpChartPainter extends CustomPainter {
   void _paintEvents(Canvas canvas, Rect plot, DateTime start) {
     final windowMs = window.inMilliseconds;
     for (final e in events) {
-      if (!eventInWindow(e, now, window)) continue;
+      if (!inWindow(e.at, now, window)) continue;
       final frac = e.at.difference(start).inMilliseconds / windowMs;
       final x = plot.left + frac * plot.width;
       final color = eventColor(e.type);
@@ -311,6 +255,11 @@ class JumpChartPainter extends CustomPainter {
       old.jumps != jumps ||
       old.events != events ||
       old.barColor != barColor ||
+      old.warnColor != warnColor ||
+      old.gridColor != gridColor ||
+      old.textColor != textColor ||
+      old.textStyle != textStyle ||
       old.startLabel != startLabel ||
+      old.midLabel != midLabel ||
       old.nowLabel != nowLabel;
 }

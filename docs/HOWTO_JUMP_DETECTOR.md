@@ -6,16 +6,11 @@ timestamp in µs). It reports with:
 
 | Call | Meaning |
 |---|---|
-| `takeoff(timeUs)` / `landing(timeUs)` | Simple form: one final event, no extras |
-| `takeoff(timeUs, stage, info)` / `landing(timeUs, stage, info)` | `STAGE_PROVISIONAL` or `STAGE_FINAL`, with an optional `EventInfo` |
-| `retractTakeoff()` / `retractLanding()` | Withdraw the current provisional event |
+| `takeoff(timeUs)` / `landing(timeUs)` | Report one takeoff or landing timestamp |
 
 - `timeUs` is when it physically happened on the sample clock: backdate it if you notice late, or put it slightly
-  ahead for a predicted takeoff.
-- `EventInfo` holds `confidence` (0–100), `reasons` (bit mask) and custom fields added with
-  `addU8()`/`addI16()`/… in the order declared in `fieldsJson()`.
-- Optional overrides: `name()` (shown as Software Revision), `imuProfile()` (416 Hz / ±8 g or 833 Hz / ±16 g),
-  `fieldsJson()`, `reasonsJson()`, `confidenceKind()`.
+  ahead for a predicted takeoff. The firmware sends each event once, with its timestamp only.
+- Optional override: `name()` (shown as the Device Information Software Revision string).
 - `onSample()` runs a few hundred times per second: no `delay()`, no serial printing.
 
 How to select and build an algorithm is in [`firmware/README.md`](../firmware/README.md).

@@ -49,17 +49,13 @@ class RoutineState {
     List<Jump>? jumps,
     bool? paused,
     CancelReason? cancelReason,
-    Jump? jumpBeforeStart,
-    bool clearJumpBeforeStart = false,
   }) => RoutineState(
     phase: phase ?? this.phase,
     jumps: jumps ?? this.jumps,
     paused: paused ?? this.paused,
     cancelReason: cancelReason ?? this.cancelReason,
     targetJumps: targetJumps,
-    jumpBeforeStart: clearJumpBeforeStart
-        ? null
-        : (jumpBeforeStart ?? this.jumpBeforeStart),
+    jumpBeforeStart: jumpBeforeStart,
   );
 }
 
@@ -80,7 +76,6 @@ class RoutineMachine {
 
   RoutineState _state = RoutineState.idle;
   Duration _timeout = Duration.zero;
-  DateTime? _startedAt;
   DateTime? _deadline;
 
   RoutineState get state => _state;
@@ -104,7 +99,6 @@ class RoutineMachine {
     if (_state.phase == RoutinePhase.running) return false;
     if (!canStart(lastJump: lastJump, now: now, timeout: timeout)) return false;
     _timeout = timeout;
-    _startedAt = now;
     _deadline = now.add(timeout);
     _state = RoutineState(
       phase: RoutinePhase.running,
@@ -130,35 +124,6 @@ class RoutineMachine {
       _deadline = jump.landedAt.add(_timeout);
       _state = _state.copyWith(jumps: jumps);
     }
-  }
-
-  /// Replaces a jump (same [Jump.serial]) with updated values, e.g. the
-  /// sensor's final estimate. Works in every phase so a finished routine's
-  /// table and total show the final values too.
-  void replaceJump(Jump jump) {
-    if (_state.jumpBeforeStart?.serial == jump.serial) {
-      _state = _state.copyWith(jumpBeforeStart: jump);
-    }
-    final i = _state.jumps.indexWhere((j) => j.serial == jump.serial);
-    if (i < 0) return;
-    final jumps = [..._state.jumps]..[i] = jump;
-    _state = _state.copyWith(jumps: jumps);
-  }
-
-  /// Removes a jump the sensor retracted. Only while running; the inactivity
-  /// deadline then runs from the remaining last jump (or from Start).
-  void removeJump(int serial) {
-    if (_state.phase != RoutinePhase.running) return;
-    if (_state.jumpBeforeStart?.serial == serial) {
-      _state = _state.copyWith(clearJumpBeforeStart: true);
-    }
-    final i = _state.jumps.indexWhere((j) => j.serial == serial);
-    if (i < 0) return;
-    final jumps = [..._state.jumps]..removeAt(i);
-    _deadline = (jumps.isEmpty ? _startedAt! : jumps.last.landedAt).add(
-      _timeout,
-    );
-    _state = _state.copyWith(jumps: jumps);
   }
 
   /// Checks the inactivity deadline. Cancels the routine if it has passed.

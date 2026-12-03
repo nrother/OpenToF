@@ -9,26 +9,9 @@
  *   Libraries          : ArduinoBLE, "Seeed Arduino LSM6DS3" (>= 2.0.8)
  */
 
-// ============================================================================
-// Algorithm selection -- uncomment exactly one block to choose the
-// jump-detection algorithm that gets built.
-// ============================================================================
-
-// #include "algorithms/StaLtaJumpDetector.h"
-// typedef StaLtaJumpDetector ActiveJumpDetector;
-
-// #include "algorithms/AzPipelineJumpDetector.h"
-// typedef AzPipelineJumpDetector ActiveJumpDetector;
-
-// #include "algorithms/AzPipelineBufferedJumpDetector.h"
-// typedef AzPipelineBufferedJumpDetector ActiveJumpDetector;
-
-// #include "algorithms/BedCycleJumpDetector.h"
-// typedef BedCycleJumpDetector ActiveJumpDetector;
-
+// Built-in jump detector.
 #include "algorithms/TofNetJumpDetector.h"
 typedef TofNetJumpDetector ActiveJumpDetector;
-
 
 #include "config/FirmwareConfig.h"
 #include "core/BatteryMonitor.h"
@@ -42,15 +25,15 @@ typedef TofNetJumpDetector ActiveJumpDetector;
 #include "core/SerialReplaySource.h"
 
 static ActiveJumpDetector detector;
-static ImuSource imuSource(detector);
+static JumpEventPublisher publisher;
+static ImuSource imuSource(detector, publisher);
 #if DEMO_MODE
-static DemoSource demoSource;
+static DemoSource demoSource(publisher);
 #endif
 #if SERIAL_REPLAY_MODE
-static SerialReplaySource serialReplaySource(detector);
+static SerialReplaySource serialReplaySource(detector, publisher);
 #endif
 static TransitionSource* source = nullptr;
-static JumpEventPublisher publisher;
 static BatteryMonitor battery;
 
 static void fatalBlink(const char* message) {
@@ -184,12 +167,8 @@ void setup() {
 void loop() {
   blePoll();
 
-  bool activity = false;
-  Transition t;
-  while (source->poll(t)) {
-    publisher.handle(t);
-    activity = true;
-  }
+  source->poll();
+  const bool activity = publisher.takeActivity();
 
   if (battery.update(false)) bleSetBatteryLevel(battery.percent());
 

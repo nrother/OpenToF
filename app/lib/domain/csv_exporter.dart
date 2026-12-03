@@ -3,15 +3,19 @@ import 'jump.dart';
 import 'routine.dart';
 
 /// Builds the jump CSV (a routine, or any list of jumps). Units: seconds and
-/// meters, '.' decimal separator. Contact/total time and confidence are empty
-/// when unknown. After the fixed columns come the sensor algorithm's custom
-/// fields, one column per field id (in first-seen order). [events] (used for
-/// time-range exports) adds `routine_start`/`routine_stop` marker rows,
-/// interleaved by time with the jump rows.
+/// meters with 3 decimals, '.' decimal separator, CRLF line ends; contact and
+/// total time are empty when unknown. [events] (used for time-range exports)
+/// adds `routine_start`/`routine_stop` marker rows, interleaved by time with
+/// the jump rows.
 class CsvExporter {
-  static const header =
-      'jump,flight_time_s,contact_time_s,total_time_s,height_m_beta,'
-      'missed_event,provisional,confidence,reasons';
+  static const columns = [
+    'jump',
+    'flight_time_s',
+    'contact_time_s',
+    'total_time_s',
+    'height_m_beta',
+    'missed_event',
+  ];
 
   static String build(RoutineState routine) => buildJumps(routine.jumps);
 
@@ -19,48 +23,42 @@ class CsvExporter {
     List<Jump> jumps, {
     List<ChartEvent> events = const [],
   }) {
-    final fieldIds = <String>{for (final j in jumps) ...j.fields.keys}.toList();
-    final timedRows = <(DateTime, String)>[
+    final timedRows = <(DateTime, List<String>)>[
       for (var i = 0; i < jumps.length; i++)
-        (jumps[i].landedAt, _jumpRow(jumps[i], i + 1, fieldIds)),
+        (jumps[i].landedAt, _jumpRow(jumps[i], i + 1)),
       for (final e in events)
-        if (e.type == ChartEventType.routineStarted ||
-            e.type == ChartEventType.routineStopped)
-          (e.at, _markerRow(e.type, fieldIds.length)),
-    ]..sort((a, b) => a.$1.compareTo(b.$1));
-    final rows = [
-      [header, ...fieldIds.map(_escape)].join(','),
-      for (final r in timedRows) r.$2,
+        if (_markerName(e.type) case final name?) (e.at, _markerRow(name)),
     ];
-    return '${rows.join('\r\n')}\r\n';
+    // List.sort is not stable: break ties by list position, so a marker at
+    // the same time as a jump stays after it.
+    final order = [for (var i = 0; i < timedRows.length; i++) i]
+      ..sort((a, b) {
+        final byTime = timedRows[a].$1.compareTo(timedRows[b].$1);
+        return byTime != 0 ? byTime : a - b;
+      });
+    final rows = [columns, for (final i in order) timedRows[i].$2];
+    return rows.map((r) => '${r.join(',')}\r\n').join();
   }
 
-  static String _jumpRow(Jump j, int number, List<String> fieldIds) => [
+  static List<String> _jumpRow(Jump j, int number) => [
     '$number',
     j.flightSeconds.toStringAsFixed(3),
     j.contactSeconds?.toStringAsFixed(3) ?? '',
     j.totalSeconds?.toStringAsFixed(3) ?? '',
     j.heightMeters.toStringAsFixed(3),
     j.missedEvent ? '1' : '0',
-    j.isFinal ? '0' : '1',
-    j.confidence?.toString() ?? '',
-    _escape(j.reasons.join('; ')),
-    for (final id in fieldIds) _number(j.fields[id]),
-  ].join(',');
+  ];
 
-  static String _markerRow(ChartEventType type, int fieldCount) => [
-    type == ChartEventType.routineStarted ? 'routine_start' : 'routine_stop',
-    for (var i = 0; i < 8 + fieldCount; i++) '',
-  ].join(',');
+  static String? _markerName(ChartEventType type) => switch (type) {
+    ChartEventType.routineStarted => 'routine_start',
+    ChartEventType.routineStopped => 'routine_stop',
+    _ => null,
+  };
 
-  static String _number(num? v) {
-    if (v == null) return '';
-    if (v is int || v == v.roundToDouble()) return v.round().toString();
-    return v.toStringAsFixed(3);
-  }
-
-  static String _escape(String s) =>
-      s.contains(RegExp('[,"\r\n]')) ? '"${s.replaceAll('"', '""')}"' : s;
+  static List<String> _markerRow(String name) => [
+    name,
+    for (var i = 1; i < columns.length; i++) '',
+  ];
 
   /// `opentof_routine_…csv` for a routine, `opentof_jumps_…csv` otherwise.
   static String fileName(DateTime now, {String kind = 'routine'}) {

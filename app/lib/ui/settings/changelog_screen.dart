@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/changelog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
-import 'sensor_screen.dart';
+import '../widgets/info_widgets.dart';
 
 /// What changed in each version, one tab for the app and one for the sensor
 /// firmware, newest version first. Opened from the Version row in Settings.

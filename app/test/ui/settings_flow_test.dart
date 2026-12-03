@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:opentof_app/ui/brand_logo.dart';
+import 'package:opentof_app/ui/widgets/brand_logo.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'harness.dart';
@@ -33,7 +33,7 @@ void main() {
     await tester.tap(find.text('LED signals'));
     await settleRoute(h);
 
-    expect(find.text('Orange light'), findsOneWidget);
+    expect(find.text('Orange LED'), findsOneWidget);
     expect(find.text('Slow blinking'), findsOneWidget);
     expect(find.text('0.3 s on, 0.7 s off, repeating'), findsOneWidget);
     expect(find.text('On all the time'), findsOneWidget);
@@ -41,11 +41,11 @@ void main() {
     expect(find.text('Off'), findsOneWidget);
     expect(find.text('3 short blinks, then slow blinking'), findsOneWidget);
     expect(find.text('Fast blinking that does not stop'), findsOneWidget);
-    expect(find.text('Red light (charging)'), findsOneWidget);
+    expect(find.text('Red LED'), findsOneWidget);
     expect(find.text('Short flash about once a second'), findsOneWidget);
     expect(find.text('0.16 s on, 1.12 s off, repeating'), findsOneWidget);
     expect(find.text('On for just under a minute, then off'), findsOneWidget);
-    expect(find.text('Off while plugged in'), findsOneWidget);
+    expect(find.text('Off (when connected to a charger)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -70,7 +70,7 @@ void main() {
 
     // App tab: the bundled Changelog.md, app sections and those for both.
     expect(find.textContaining('0.4.0'), findsWidgets);
-    expect(find.text('Sensor ↔ app protocol (breaking)'), findsOneWidget);
+    expect(find.text('Sensor ↔ app protocol (breaking)'), findsWidgets);
     // Older releases are further down the (lazily built) list.
     await tester.dragUntilVisible(
       find.text('App 1.1.0'),
@@ -95,7 +95,7 @@ void main() {
       const Offset(0, -300),
     );
     expect(find.textContaining('Firmware 0.3.2'), findsOneWidget);
-    expect(find.text('Sensor ↔ app protocol (breaking)'), findsOneWidget);
+    expect(find.text('Sensor ↔ app protocol (breaking)'), findsWidgets);
     expect(find.text('App 1.1.0'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -329,6 +329,24 @@ void main() {
     expect(find.text('Not enough data yet'), findsOneWidget);
   });
 
+  testWidgets('the battery estimate goes back to unknown after charging', (
+    tester,
+  ) async {
+    final h = await AppHarness.launch(tester);
+    h.mock.setBatteryLevel(80);
+    // The mock drains 1 % every 30 s by itself.
+    for (var i = 0; i < 12; i++) {
+      await h.advance(const Duration(seconds: 30));
+    }
+    await openSensor(h);
+    expect(find.text('Not enough data yet'), findsNothing);
+
+    h.mock.setBatteryLevel(90); // charged: the old drain rate is void
+    await h.advance(const Duration(milliseconds: 100));
+    expect(find.text('90 %'), findsOneWidget);
+    expect(find.text('Not enough data yet'), findsOneWidget);
+  });
+
   testWidgets('sensor page shows device info read from the sensor', (
     tester,
   ) async {
@@ -354,32 +372,20 @@ void main() {
     await openSensor(h);
     expect(find.text('Sensor health'), findsOneWidget);
     expect(find.text('416.125 Hz'), findsOneWidget);
-    expect(find.text('Locked'), findsOneWidget);
+    expect(find.text('Stable'), findsOneWidget);
 
     await h.advance(const Duration(seconds: 75));
     expect(find.text('1 min'), findsOneWidget);
 
     h.mock.pllLocked = false;
     await h.advance(const Duration(seconds: 1));
-    expect(find.text('Settling…'), findsOneWidget);
+    expect(find.text('Is detected…'), findsOneWidget);
     expect(find.text('416.000 Hz'), findsOneWidget);
 
     h.mock.simulateDisconnect();
     await h.advance(const Duration(milliseconds: 100));
-    expect(find.text('Settling…'), findsNothing);
+    expect(find.text('Is detected…'), findsNothing);
     expect(find.text('416.000 Hz'), findsNothing);
-  });
-
-  testWidgets('sensor page describes the algorithm\'s event data', (
-    tester,
-  ) async {
-    final h = await AppHarness.launch(tester);
-    await openSensor(h);
-
-    expect(find.text('Estimate (higher = more reliable)'), findsOneWidget);
-    expect(find.text('• mock: simulated uncertainty'), findsOneWidget);
-    expect(find.text('Push-off intensity'), findsOneWidget);
-    expect(find.text('at landing · relative values · li · u8'), findsOneWidget);
   });
 
   testWidgets('no warning while app and firmware share MAJOR.MINOR', (
@@ -403,27 +409,6 @@ void main() {
     await tester.tap(find.text('OpenToF-Mock'));
     await settleRoute(h);
     expect(find.text("Sensor firmware doesn't match this app"), findsOneWidget);
-  });
-
-  testWidgets('more jump details: pick which sensor values show', (
-    tester,
-  ) async {
-    final h = await AppHarness.launch(tester);
-    await openSettings(h);
-    expect(find.text('Values to show'), findsNothing);
-    await tester.tap(find.text('Show more jump details'));
-    await tester.pump();
-
-    expect(find.text('Values to show'), findsOneWidget);
-    expect(find.text('Confidence (%)'), findsOneWidget);
-    expect(find.text('Push-off intensity'), findsOneWidget);
-    expect(find.text('Landing intensity'), findsOneWidget);
-
-    await tester.tap(find.text('Landing intensity'));
-    await tester.pump();
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getBool('show_jump_details'), isTrue);
-    expect(prefs.getStringList('hidden_jump_details'), ['li']);
   });
 
   testWidgets('time on bed and total time toggles persist', (tester) async {

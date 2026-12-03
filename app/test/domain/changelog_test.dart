@@ -171,4 +171,13 @@ void main() {
     expect(crlf.releases.map((r) => r.title), log.releases.map((r) => r.title));
     expect(crlf.releases[1].sections, hasLength(4));
   });
+
+  test('a section before any release goes into an untitled release', () {
+    final early = Changelog.parse(
+      '### App\n- One\n\n## 1.0.0\n### App\n- Two\n',
+    );
+    expect(early.releases.map((r) => r.title), ['', '1.0.0']);
+    expect(early.releases[0].sections.single.title, 'App');
+    expect(early.releases[1].sections.single.title, 'App');
+  });
 }

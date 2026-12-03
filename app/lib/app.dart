@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'data/settings_repository.dart';
+import 'domain/app_settings.dart';
 import 'l10n/app_localizations.dart';
 import 'state/providers.dart';
 import 'ui/double_back_to_exit.dart';
@@ -43,7 +43,10 @@ class OpenToFApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      locale: language.locale,
+      locale: switch (language.languageCode) {
+        final code? => Locale(code),
+        null => null,
+      },
       themeMode: switch (themeMode) {
         AppThemeMode.system => ThemeMode.system,
         AppThemeMode.light => ThemeMode.light,

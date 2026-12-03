@@ -1,4 +1,3 @@
-import '../../domain/algorithm_metadata.dart';
 import '../../domain/sensor_events.dart';
 import '../../domain/sensor_health.dart';
 
@@ -57,7 +56,7 @@ class DeviceInfo {
 abstract class Sensor {
   String get id;
 
-  /// Takeoff/landing events (provisional, final, retracted).
+  /// Takeoff/landing events.
   Stream<JumpEvent> get events;
 
   /// Battery level in percent (0-100).
@@ -89,11 +88,6 @@ abstract class Sensor {
   /// number, hardware/firmware revision, active algorithm). Never throws;
   /// unavailable fields come back null.
   Future<DeviceInfo> readDeviceInfo();
-
-  /// What the sensor's algorithm puts into its events (custom fields, reason
-  /// names, confidence kind). Never throws; falls back to
-  /// [AlgorithmMetadata.none].
-  Future<AlgorithmMetadata> readAlgorithmMetadata();
 
   /// Releases all resources. The sensor must not be used afterwards.
   Future<void> dispose();
