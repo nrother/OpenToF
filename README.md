@@ -31,7 +31,7 @@ The details are in [`docs/PROTOCOL.md`](docs/PROTOCOL.md).
 - Routines with a configurable number of jumps: press Start while jumping and the jump in progress counts as #1,
   a beep per jump and a final sound, automatic stop after inactivity.
 - CSV export of a routine or of the last 30 s / 1 min / 5 min of jumps.
-- Missed jumps are flagged when events are lost.
+- Missed jumps (lost events) are flagged; implausibly long flights are left out and marked on the chart.
 - The sensor sleeps when nobody uses it and wakes up when it is shaken.
   Its LED signals are explained in the app (*Settings → LED signals*).
 - In-app changelog, English and German, light and dark theme, Android 10+ and iOS 15+.

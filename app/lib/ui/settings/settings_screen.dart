@@ -6,12 +6,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/sensor/sensor.dart';
-import '../../data/settings_repository.dart';
+import '../../domain/app_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../../state/session.dart';
-import '../brand_logo.dart';
-import '../main/jump_details.dart';
+import '../format.dart';
+import '../widgets/brand_logo.dart';
+import '../widgets/info_widgets.dart';
+import '../widgets/warnings.dart';
 import 'changelog_screen.dart';
 import 'led_help_screen.dart';
 import 'sensor_screen.dart';
@@ -159,10 +161,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     IconButton(
                       icon: const Icon(Icons.edit),
                       tooltip: l.renameSensor,
-                      onPressed:
-                          session.connection == SensorConnectionState.connected
-                          ? _rename
-                          : null,
+                      onPressed: session.isConnected ? _rename : null,
                     ),
                     Icon(Icons.chevron_right, semanticLabel: l.sensorDetails),
                   ],
@@ -318,38 +317,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               value: settings.showFlightDelta,
               onChanged: notifier.setShowFlightDelta,
             ),
-            SwitchListTile(
-              title: Text(l.showJumpDetails),
-              subtitle: Text(l.showJumpDetailsHelp),
-              value: settings.showJumpDetails,
-              onChanged: notifier.setShowJumpDetails,
-            ),
-            if (settings.showJumpDetails) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                child: Text(
-                  l.detailsToShow,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              ),
-              for (final d in availableDetails(context, l, session.algorithm))
-                CheckboxListTile(
-                  dense: true,
-                  contentPadding: const EdgeInsets.only(left: 32, right: 16),
-                  title: Text(d.header),
-                  subtitle: d.description == null ? null : Text(d.description!),
-                  value: !settings.hiddenDetails.contains(d.key),
-                  onChanged: (v) => notifier.setDetailVisible(d.key, v ?? true),
-                ),
-              if (availableDetails(context, l, session.algorithm).isEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(32, 4, 16, 8),
-                  child: Text(
-                    l.detailsNoSensorValues,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-            ],
 
             SettingsSection(l.chartSection),
             ListTile(
@@ -357,9 +324,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               trailing: SegmentedButton<int>(
                 showSelectedIcon: false,
                 segments: [
-                  ButtonSegment(value: 30, label: Text(l.window30s)),
-                  ButtonSegment(value: 60, label: Text(l.window1m)),
-                  ButtonSegment(value: 300, label: Text(l.window5m)),
+                  for (final seconds in AppSettings.windowOptionsSeconds)
+                    ButtonSegment(
+                      value: seconds,
+                      label: Text(windowLabel(l, seconds)),
+                    ),
                 ],
                 selected: {settings.windowSeconds},
                 onSelectionChanged: (s) => notifier.setWindowSeconds(s.first),

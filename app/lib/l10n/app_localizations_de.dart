@@ -122,9 +122,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get export => 'Exportieren';
-
-  @override
   String get exportTooltip => 'Übung als CSV exportieren';
 
   @override
@@ -160,9 +157,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get sensorSection => 'Sensor';
-
-  @override
-  String get sensorPaired => 'Gekoppelter Sensor';
 
   @override
   String get sensorNone => 'Kein Sensor gekoppelt';
@@ -362,15 +356,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get simReconnect => 'Wiederverbindung simulieren';
 
   @override
-  String get uncertainJumpWarning =>
-      'Der Sensor ist sich bei diesem Sprung unsicher';
-
-  @override
-  String confidenceValue(int value) {
-    return 'Konfidenz: $value %';
-  }
-
-  @override
   String get protocolMismatchTitle => 'Sensor nutzt ein anderes Protokoll';
 
   @override
@@ -387,42 +372,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get sensorDetails => 'Sensor-Details';
-
-  @override
-  String get algorithmSection => 'Erkennungsalgorithmus';
-
-  @override
-  String get confidenceKindLabel => 'Konfidenz';
-
-  @override
-  String get confidenceKindNone => 'Nicht angegeben';
-
-  @override
-  String get confidenceKindHeuristic => 'Schätzung (höher = zuverlässiger)';
-
-  @override
-  String get confidenceKindCalibrated => 'Kalibrierte Wahrscheinlichkeit';
-
-  @override
-  String get reasonsLabel => 'Gründe für Unsicherheit';
-
-  @override
-  String get customFieldsLabel => 'Zusatzwerte pro Sprung';
-
-  @override
-  String get noneProvided => 'Keine';
-
-  @override
-  String get fieldOnTakeoff => 'beim Absprung';
-
-  @override
-  String get fieldOnLanding => 'bei der Landung';
-
-  @override
-  String get fieldOnBoth => 'bei Absprung und Landung';
-
-  @override
-  String get fieldRelative => 'relative Werte';
 
   @override
   String get displaySection => 'Sprunganzeige';
@@ -490,44 +439,6 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get showJumpDetails => 'Mehr Sprungdetails anzeigen';
-
-  @override
-  String get showJumpDetailsHelp =>
-      'Zusatzwerte des Sensors unter dem letzten Sprung und in der Übungstabelle. Sprung antippen für alle Details.';
-
-  @override
-  String get detailsToShow => 'Angezeigte Werte';
-
-  @override
-  String get detailsNoSensorValues =>
-      'Sensor verbinden, um zu sehen, welche Werte er liefert.';
-
-  @override
-  String get jumpDetailsTitle => 'Sprungdetails';
-
-  @override
-  String get landedAtLabel => 'Gelandet um';
-
-  @override
-  String get flightTimeLabel => 'Flugzeit';
-
-  @override
-  String get contactTimeLabel => 'Zeit auf dem Tuch';
-
-  @override
-  String get totalJumpTimeLabel => 'Gesamtzeit (Tuch + Flug)';
-
-  @override
-  String get stageLabel => 'Status';
-
-  @override
-  String get stageFinal => 'Endgültig';
-
-  @override
-  String get stageProvisional => 'Vorläufig (erste Schätzung des Sensors)';
 
   @override
   String get ledHelpTile => 'LED-Signale';

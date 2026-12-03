@@ -20,11 +20,11 @@ void main() {
       final csv = CsvExporter.build(state).split('\r\n');
       expect(
         csv[0],
-        'jump,flight_time_s,contact_time_s,total_time_s,height_m_beta,missed_event,'
-        'provisional,confidence,reasons',
+        'jump,flight_time_s,contact_time_s,total_time_s,height_m_beta,'
+        'missed_event',
       );
-      expect(csv[1], '1,1.200,0.200,1.400,1.766,0,0,,');
-      expect(csv[2], '2,1.500,,,2.759,1,0,,');
+      expect(csv[1], '1,1.200,0.200,1.400,1.766,0');
+      expect(csv[2], '2,1.500,,,2.759,1');
       expect(csv[3], ''); // trailing CRLF
     });
 
@@ -46,50 +46,49 @@ void main() {
         ),
       ];
       final csv = CsvExporter.buildJumps(jumps, events: events).split('\r\n');
-      expect(csv[1], 'routine_start,,,,,,,,');
-      expect(csv[2], '1,1.200,,,1.766,0,0,,');
-      expect(csv[3], '2,1.000,,,1.226,0,0,,');
-      expect(csv[4], 'routine_stop,,,,,,,,');
+      expect(csv[1], 'routine_start,,,,,');
+      expect(csv[2], '1,1.200,,,1.766,0');
+      expect(csv[3], '2,1.000,,,1.226,0');
+      expect(csv[4], 'routine_stop,,,,,');
       expect(csv[5], ''); // trailing CRLF
     });
 
-    test('confidence, reasons and one column per custom field', () {
-      final state = RoutineState(
-        phase: RoutinePhase.complete,
-        jumps: [
+    test('a marker at the same time as a jump stays in list order', () {
+      final jumps = [
+        for (var i = 0; i < 40; i++)
           Jump(
-            flightMs: 1200,
-            landedAt: t0,
-            confidence: 40,
-            reasons: const ['weak push', 'say "hi", twice'],
-            fields: const {'li': 143, 'pi': 0.25},
+            flightMs: 1000 + i,
+            landedAt: t0.add(Duration(seconds: i)),
           ),
-          Jump(
-            flightMs: 1000,
-            landedAt: t0,
-            isFinal: false,
-            fields: const {'li': 90},
-          ),
-        ],
-      );
-      final csv = CsvExporter.build(state).split('\r\n');
+      ];
+      final events = [
+        ChartEvent(
+          at: t0.add(const Duration(seconds: 20)),
+          type: ChartEventType.routineStopped,
+        ),
+      ];
+      final csv = CsvExporter.buildJumps(jumps, events: events).split('\r\n');
+      expect(csv[21], startsWith('21,1.020,'));
+      expect(csv[22], 'routine_stop,,,,,');
+      expect(csv[23], startsWith('22,1.021,'));
+      expect(csv, hasLength(1 + 40 + 1 + 1));
+    });
+
+    test('an empty export is the header only', () {
       expect(
-        csv[0],
-        'jump,flight_time_s,contact_time_s,total_time_s,height_m_beta,missed_event,'
-        'provisional,confidence,reasons,li,pi',
+        CsvExporter.buildJumps(const []),
+        '${CsvExporter.columns.join(',')}\r\n',
       );
-      expect(
-        csv[1],
-        '1,1.200,,,1.766,0,0,40,"weak push; say ""hi"", twice",143,0.250',
-      );
-      expect(csv[2], '2,1.000,,,1.226,0,1,,,90,');
-      expect(csv[3], ''); // trailing CRLF
     });
 
     test('file name is timestamped', () {
       expect(
         CsvExporter.fileName(DateTime(2026, 3, 4, 5, 6, 7)),
         'opentof_routine_20260304_050607.csv',
+      );
+      expect(
+        CsvExporter.fileName(DateTime(2026, 11, 28, 15, 16, 17), kind: 'jumps'),
+        'opentof_jumps_20261128_151617.csv',
       );
     });
   });
@@ -110,6 +109,24 @@ void main() {
       b.add(t0, 60);
       b.add(t0.add(const Duration(hours: 1)), 50);
       expect(b.remaining()!.inMinutes, closeTo(300, 1));
+    });
+
+    test('least-squares slope over more than two readings', () {
+      // 60, 58, 50 % at 0, 1, 2 h: slope -5 %/h, 50 % left -> 10 h.
+      final b = BatteryEstimator();
+      b.add(t0, 60);
+      b.add(t0.add(const Duration(hours: 1)), 58);
+      b.add(t0.add(const Duration(hours: 2)), 50);
+      expect(b.remaining(), const Duration(hours: 10));
+    });
+
+    test('null until the level has dropped by minDrop', () {
+      final b = BatteryEstimator(minDrop: 5);
+      b.add(t0, 60);
+      b.add(t0.add(const Duration(hours: 1)), 56);
+      expect(b.remaining(), isNull);
+      b.add(t0.add(const Duration(hours: 2)), 55);
+      expect(b.remaining(), isNotNull);
     });
 
     test('null when level is flat', () {

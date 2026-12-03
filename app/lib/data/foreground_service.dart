@@ -57,11 +57,15 @@ class ForegroundService {
   }
 
   /// No BuildContext (or Localizations) exists at this level, so resolve the
-  /// chosen [locale] (or the device locale) directly, falling back to English.
-  static Future<void> startLocalized([Locale? locale]) {
+  /// chosen [languageCode] (or the device locale) directly, falling back to English.
+  static Future<void> startLocalized([String? languageCode]) {
     AppLocalizations l;
     try {
-      l = lookupAppLocalizations(locale ?? PlatformDispatcher.instance.locale);
+      l = lookupAppLocalizations(
+        languageCode == null
+            ? PlatformDispatcher.instance.locale
+            : Locale(languageCode),
+      );
     } catch (_) {
       l = lookupAppLocalizations(const Locale('en'));
     }

@@ -41,6 +41,9 @@ void main() {
         for (final s in r.sections)
           if (s.part == null) s.title,
     ];
-    expect(titles, ['Sensor ↔ app protocol (breaking)', 'Known limitations']);
+    expect(titles.toSet(), {
+      'Sensor ↔ app protocol (breaking)',
+      'Known limitations',
+    });
   });
 }

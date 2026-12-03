@@ -11,8 +11,9 @@ import '../../domain/sensor_health.dart';
 /// agreement (docs/DECISIONS.md). All multi-byte values are little-endian.
 ///
 /// Jump service characteristics (protocol 3):
-///  - Event            (Notify): proto u8, jump_id u16, kind u8, t_ms u32;
-///                     kind = 0 takeoff, 1 landing.
+///  - Event            (Notify): proto u8, jump_id u16, kind u8, t_ms u32.
+///                     kind 0 = takeoff, 1 = landing; other values are
+///                     reserved. Every event is final.
 ///  - Name             (Read/Write): UTF-8 string
 ///  - Health           (Read/Notify): version u8, flags u8, PLL frequency u32 mHz
 ///                     followed by uptime u32 seconds
@@ -23,8 +24,9 @@ class BleProtocol {
   /// Event layout version this app understands.
   static const protocolVersion = 3;
 
-  // Placeholder 128-bit UUIDs ("openToF" prefix + index). 0002/0003 were the
-  // protocol-0 Landing/Takeoff characteristics and are not reused.
+  // Placeholder 128-bit UUIDs ("openToF" prefix + index). Retired, not
+  // reused: 0002/0003 (protocol 0), 0007-0009 (Fields, Reasons, Confidence
+  // kind; protocol 2).
   static const jumpService = '6f70656e-546f-4600-0001-000000000000';
   static const nameCharacteristic = '6f70656e-546f-4600-0004-000000000000';
   static const eventCharacteristic = '6f70656e-546f-4600-0005-000000000000';
@@ -46,24 +48,22 @@ class BleProtocol {
   /// Name of the active jump-detection algorithm running on the sensor.
   static const softwareRevisionCharacteristic = '2a28';
 
-  static const eventFixedLength = 8;
+  static const eventLength = 8;
 
   /// The protocol byte of an event payload that [parseEvent] rejects only
   /// because it is not [protocolVersion]; null otherwise.
   static int? foreignProtocol(List<int> data) =>
       data.isNotEmpty && data[0] != protocolVersion ? data[0] : null;
 
-  /// Returns null for malformed payloads and unknown protocol versions.
+  /// Returns null for malformed payloads, unknown protocol versions and
+  /// reserved `kind` values.
   static JumpEvent? parseEvent(List<int> data, DateTime receivedAt) {
-    if (data.length != eventFixedLength) return null;
+    if (data.length != eventLength || data[0] != protocolVersion) return null;
+    if (data[3] > 1) return null;
     final b = ByteData.sublistView(Uint8List.fromList(data));
-    if (b.getUint8(0) != protocolVersion) return null;
-    final kind = b.getUint8(3);
-    if (kind > 1) return null;
     return JumpEvent(
       jumpId: b.getUint16(1, Endian.little),
-      type: kind & 1 == 1 ? JumpEventType.landing : JumpEventType.takeoff,
-      stage: JumpEventStage.finalized,
+      type: data[3] == 1 ? JumpEventType.landing : JumpEventType.takeoff,
       deviceTimeMs: b.getUint32(4, Endian.little),
       receivedAt: receivedAt,
     );
@@ -75,11 +75,11 @@ class BleProtocol {
     required JumpEventType type,
     required int deviceTimeMs,
   }) {
-    final b = ByteData(eventFixedLength);
-    b.setUint8(0, protocolVersion);
-    b.setUint16(1, jumpId & 0xFFFF, Endian.little);
-    b.setUint8(3, type == JumpEventType.landing ? 1 : 0);
-    b.setUint32(4, deviceTimeMs & 0xFFFFFFFF, Endian.little);
+    final b = ByteData(eventLength)
+      ..setUint8(0, protocolVersion)
+      ..setUint16(1, jumpId & 0xFFFF, Endian.little)
+      ..setUint8(3, type == JumpEventType.landing ? 1 : 0)
+      ..setUint32(4, deviceTimeMs & 0xFFFFFFFF, Endian.little);
     return b.buffer.asUint8List();
   }
 
@@ -107,8 +107,8 @@ class BleProtocol {
 
   static String? parseName(List<int> data) => parseUtf8String(data);
 
-  /// Shared by every Read-only UTF-8 string characteristic (name, Device
-  /// Information Service fields, algorithm description).
+  /// Shared by every UTF-8 string characteristic (name, Device Information
+  /// Service fields).
   static String? parseUtf8String(List<int> data) {
     if (data.isEmpty) return null;
     return utf8.decode(data, allowMalformed: true);

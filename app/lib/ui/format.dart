@@ -33,6 +33,14 @@ String formatRemaining(AppLocalizations l, Duration d) {
       : l.durationMinutes(minutes);
 }
 
+/// Label of a chart window / export range option ("30 s", "1 min", "5 min").
+String windowLabel(AppLocalizations l, int seconds) => switch (seconds) {
+  30 => l.window30s,
+  60 => l.window1m,
+  300 => l.window5m,
+  _ => l.seconds('$seconds'),
+};
+
 /// Signed flight-time change in ms, e.g. "+12", "−8" (true minus sign), "0".
 String formatDeltaMs(int ms) => switch (ms) {
   > 0 => '+$ms',

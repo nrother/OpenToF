@@ -16,22 +16,25 @@ app/lib/                        Flutter app (Riverpod 3)
   main.dart, app.dart           ProviderScope + MaterialApp (home = main screen)
   domain/                       pure Dart, unit-tested, time always passed in:
                                 jump, sensor_events, jump_assembler (events -> jumps), routine (state machine),
-                                chart_event, csv_exporter, battery_estimator, algorithm_metadata,
-                                version_check, changelog (Markdown parser)
+                                timeline (recent jumps + chart markers), chart_event, csv_exporter,
+                                battery_estimator, app_settings, sensor_health, version_check,
+                                changelog (Markdown parser)
   data/
     sensor/sensor.dart          Sensor + SensorBackend interfaces
     sensor/mock_sensor.dart     simulated sensor (debug builds)
     ble/ble_protocol.dart       all UUIDs + byte parsing (mirror of BleUuids.h)
     ble/ble_sensor.dart         flutter_blue_plus implementation, reconnect loop, permissions
-    settings_repository, audio_service, export_service, foreground_service
+    settings_repository (persistence only), audio_service, export_service, foreground_service
   state/
     providers.dart              settings, backend, audio, export, clock, foreground service
-    session.dart                SessionController: sensor -> assembler -> routine, chart, battery
+    session_state.dart          SessionState (immutable; copyWith can clear nullable fields)
+    session.dart                SessionController: sensor -> assembler -> routine, timeline, sounds
   ui/
-    main/                       main_screen, routine_panel, jump_chart (CustomPainter), jump_details,
-                                status_indicators
+    main/                       main_screen, last_jump_card, routine_actions, routine_panel, chart_card,
+                                jump_chart (CustomPainter), export_sheet, status_indicators
     settings/                   settings_screen, sensor_screen, led_help_screen, changelog_screen
-    brand_logo, double_back_to_exit, format
+    widgets/                    shared widgets: brand_logo, info_widgets, warnings
+    double_back_to_exit, format
   l10n/                         app_en.arb, app_de.arb (+ generated app_localizations*.dart)
 app/test/                       domain/, data/, ui/ (ui/harness.dart = app + MockSensor + fake clock/audio/export)
 app/tool/                       generate_sounds.dart, generate_branding.ps1, sync_changelog.dart
@@ -42,8 +45,8 @@ Data flow: IMU → detector (`algorithms/`) → `JumpEventPublisher` (ids, takeo
 
 ## Open: needs real hardware
 
-- [ ] Verify protocol 3 end-to-end over real BLE (firmware `DEMO_MODE 1` and a real detector): timestamp-only
-      takeoff/landing events and event ordering.
+- [ ] Verify protocol 3 end-to-end over real BLE (firmware `DEMO_MODE 1` and TofNet): timestamp-only
+      takeoff/landing events, their order, gaps (lost events) and sensor restarts.
 - [ ] Measure the sleep current; consider checking the IMU before `main()` to shorten the ~0.9 s boot per 3 s wake-up
       check (I2C there currently hangs, see `firmware/deep_sleep_test/`).
 - [ ] Read the Device Information fields with a scanner app (e.g. nRF Connect).

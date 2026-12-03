@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../../domain/algorithm_metadata.dart';
 import '../../domain/sensor_events.dart';
 import '../../domain/sensor_health.dart';
 import '../sensor/sensor.dart';
@@ -148,9 +147,11 @@ class BleSensor implements Sensor {
   @override
   Future<void> connect() async {
     _wantConnected = true;
+    // A new stop signal also when the loop is still winding down from a
+    // disconnect: with the completed one it would drop every connection.
+    if (_stop?.isCompleted ?? true) _stop = Completer<void>();
     if (_running) return;
     _running = true;
-    _stop = Completer<void>();
     unawaited(_run().whenComplete(() => _running = false));
   }
 
@@ -216,7 +217,8 @@ class BleSensor implements Sensor {
       throw StateError('Jump event characteristic not found (old firmware?)');
     }
 
-    // onValueReceived (not lastValueStream): every notification counts.
+    // onValueReceived (not lastValueStream): every notification counts, e.g. a
+    // takeoff and a landing arriving back to back.
     _charSubs.add(
       event.onValueReceived.listen((v) {
         final e = BleProtocol.parseEvent(v, DateTime.now());
@@ -338,10 +340,6 @@ class BleSensor implements Sensor {
       softwareRevision: softwareRevision,
     );
   }
-
-  @override
-  Future<AlgorithmMetadata> readAlgorithmMetadata() async =>
-      AlgorithmMetadata.none;
 
   void _set(SensorConnectionState s) {
     if (_current == s || _state.isClosed) return;
