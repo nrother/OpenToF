@@ -2,7 +2,7 @@ name: opentof_app
 description: "OpenToF companion app for trampoline time-of-flight sensor"
 publish_to: 'none'
 
-version: 0.8.0+7
+version: 0.9.0+8
 
 environment:
   sdk: ^3.13.4

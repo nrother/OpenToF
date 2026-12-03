@@ -332,6 +332,18 @@ abstract class AppLocalizations {
   /// **'No sensor paired'**
   String get connectionNotPaired;
 
+  /// No description provided for @buttonShortPressFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Short sensor button press'**
+  String get buttonShortPressFeedback;
+
+  /// No description provided for @buttonLongPressFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Long sensor button press'**
+  String get buttonLongPressFeedback;
+
   /// No description provided for @batteryTooltip.
   ///
   /// In en, this message translates to:
@@ -959,7 +971,7 @@ abstract class AppLocalizations {
   /// No description provided for @ledAsleepMeaning.
   ///
   /// In en, this message translates to:
-  /// **'Sensor is asleep or battery empty. Shake the sensor to wake it.'**
+  /// **'Sensor is asleep or battery empty. Shake it, or press its button.'**
   String get ledAsleepMeaning;
 
   /// No description provided for @ledWokeUpTitle.
@@ -977,7 +989,7 @@ abstract class AppLocalizations {
   /// No description provided for @ledWokeUpMeaning.
   ///
   /// In en, this message translates to:
-  /// **'Sensor woke up from movement.'**
+  /// **'Sensor woke up.'**
   String get ledWokeUpMeaning;
 
   /// No description provided for @ledErrorTitle.

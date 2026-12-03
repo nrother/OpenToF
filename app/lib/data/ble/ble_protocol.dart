@@ -17,6 +17,7 @@ import '../../domain/sensor_health.dart';
 ///  - Name             (Read/Write): UTF-8 string
 ///  - Health           (Read/Notify): version u8, flags u8, PLL frequency u32 mHz
 ///                     followed by uptime u32 seconds
+///  - Button           (Notify): button type u8; 0 = short, 1 = long
 
 class BleProtocol {
   BleProtocol._();
@@ -31,6 +32,7 @@ class BleProtocol {
   static const nameCharacteristic = '6f70656e-546f-4600-0004-000000000000';
   static const eventCharacteristic = '6f70656e-546f-4600-0005-000000000000';
   static const healthCharacteristic = '6f70656e-546f-4600-000b-000000000000';
+  static const buttonCharacteristic = '6f70656e-546f-4600-000c-000000000000';
 
   // Standard Bluetooth SIG Battery Service / Battery Level.
   static const batteryService = '180f';
@@ -49,6 +51,18 @@ class BleProtocol {
   static const softwareRevisionCharacteristic = '2a28';
 
   static const eventLength = 8;
+
+  static ButtonPressEvent? parseButtonPress(
+    List<int> data,
+    DateTime receivedAt,
+  ) {
+    if (data.length != 1 || data[0] < 0 || data[0] > 1) return null;
+    final type = data[0] == 0 ? ButtonPressType.short : ButtonPressType.long;
+    return ButtonPressEvent(type: type, receivedAt: receivedAt);
+  }
+
+  static Uint8List encodeButtonPress(ButtonPressType type) =>
+      Uint8List.fromList([type == ButtonPressType.short ? 0 : 1]);
 
   /// The protocol byte of an event payload that [parseEvent] rejects only
   /// because it is not [protocolVersion]; null otherwise.

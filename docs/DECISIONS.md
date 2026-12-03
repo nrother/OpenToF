@@ -19,7 +19,7 @@ The BLE interface itself is specified in [`PROTOCOL.md`](PROTOCOL.md); this file
 - Debug builds contain a **simulated sensor** (`MockSensor`) behind the same interface as the real one, so the app
   can be developed and tested without hardware.
 
-## Sensor ↔ app protocol (protocol 1, 2026-09-26; protocol 2, 2026-11-24; protocol 3, 2026-11-30)
+## Sensor ↔ app protocol (protocol 1, 2026-09-26; protocol 2, 2026-11-24; protocol 3, 2026-11-30; button extension, 2026-12-02)
 
 - **The sensor sends events with its own timestamps, not durations.** The app computes flight time, time on bed,
   totals and height. Why: Bluetooth delays then never affect the measured times, and the app can recompute
@@ -44,6 +44,8 @@ The BLE interface itself is specified in [`PROTOCOL.md`](PROTOCOL.md); this file
   (≥ 0x8000 back, modulo 2¹⁶) or an event time lower than the last one as a sensor restart
   and forgets its jump bookkeeping. The first takeoff after that has no time on bed.
 - **Scan by Jump service UUID**, not by name (names can be changed).
+- **Button behavior** (2026-12-02): PA05 is an active-low button. Releasing it before 0.5 s sends a short-press notification; releasing it from 0.5 through 4 s sends a long-press notification. Holding for more than 4 s starts shutdown and is not reported to the app. With button wake enabled, EM4 entry waits for release because a held-low PA05 would immediately wake the MCU. In the app, press notifications show brief localized feedback.
+  `BUTTON_WAKEUP_ENABLED` defaults to IMU wake; when enabled, PA05 wakes directly from deep sleep, with no periodic MCU wakeups and the IMU powered off.
 - **BLE library: flutter_blue_plus with `License.nonprofit`.** The product owner confirmed OpenToF qualifies
   (2026-09-21). If that ever changes (e.g. commercial distribution), change the license in `ble_sensor.dart` or
   switch libraries.

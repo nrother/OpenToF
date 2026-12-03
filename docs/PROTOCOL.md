@@ -14,6 +14,7 @@
 | Event | `6f70656e-546f-4600-0005-000000000000` | Notify | One takeoff/landing event, see below |
 | Device name | `6f70656e-546f-4600-0004-000000000000` | Read/Write | UTF-8, 1–20 bytes, stored in flash; default `OpenToF` |
 | Health | `6f70656e-546f-4600-000b-000000000000` | Read/Notify | PLL status, frequency and uptime, extensible layout below |
+| Button | `6f70656e-546f-4600-000c-000000000000` | Notify | One short/long button press, see below |
 
 - An invalid name write is silently ignored by the firmware.
 - Every custom characteristic has a *Characteristic User Description* descriptor (`0x2901`) with a description.
@@ -46,6 +47,15 @@ Information about device health.
 
 While acquiring, the frequency is the initial estimate (416 Hz).
 Demo mode has no PLL; both flags and frequency are zero. When bit 0 is clear, clients should treat PLL values as unavailable.
+
+## Button press layout
+
+The button characteristic sends one byte per press:
+
+| Value | Meaning |
+|---|---|
+| 0 | Short press |
+| 1 | Long press |
 
 ## Event layout
 

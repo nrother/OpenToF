@@ -59,6 +59,9 @@ abstract class Sensor {
   /// Takeoff/landing events.
   Stream<JumpEvent> get events;
 
+  /// Short or long physical button presses reported by the sensor.
+  Stream<ButtonPressEvent> get buttonPresses;
+
   /// Battery level in percent (0-100).
   Stream<int> get batteryLevel;
 

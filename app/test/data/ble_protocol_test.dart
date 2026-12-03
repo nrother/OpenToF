@@ -137,6 +137,22 @@ void main() {
     expect(BleProtocol.foreignProtocol([]), isNull);
   });
 
+  test('button press notifications parse the short and long values', () {
+    final short = BleProtocol.parseButtonPress([0], t)!;
+    expect(short.type, ButtonPressType.short);
+    expect(short.receivedAt, t);
+
+    final long = BleProtocol.parseButtonPress([1], t)!;
+    expect(long.type, ButtonPressType.long);
+    expect(long.receivedAt, t);
+
+    expect(BleProtocol.parseButtonPress([], t), isNull);
+    expect(BleProtocol.parseButtonPress([2], t), isNull);
+    expect(BleProtocol.parseButtonPress([0, 1], t), isNull);
+    expect(BleProtocol.encodeButtonPress(ButtonPressType.short), [0]);
+    expect(BleProtocol.encodeButtonPress(ButtonPressType.long), [1]);
+  });
+
   test('battery level 0-100 only', () {
     expect(BleProtocol.parseBattery([0]), 0);
     expect(BleProtocol.parseBattery([100]), 100);

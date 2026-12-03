@@ -32,7 +32,7 @@ The details are in [`docs/PROTOCOL.md`](docs/PROTOCOL.md).
   a beep per jump and a final sound, automatic stop after inactivity.
 - CSV export of a routine or of the last 30 s / 1 min / 5 min of jumps.
 - Missed jumps (lost events) are flagged; implausibly long flights are left out and marked on the chart.
-- The sensor sleeps when nobody uses it and wakes up when it is shaken.
+- The sensor sleeps when nobody uses it and wakes up when shaken, or from the PA05 button when button wake is enabled in the firmware.
   Its LED signals are explained in the app (*Settings → LED signals*).
 - In-app changelog, English and German, light and dark theme, Android 10+ and iOS 15+.
 - Pluggable detection algorithms in the firmware; a demo mode sends simulated jumps for testing without a

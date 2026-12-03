@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:opentof_app/domain/chart_event.dart';
 import 'package:opentof_app/state/providers.dart';
 import 'package:opentof_app/ui/main/jump_chart.dart';
+import 'package:opentof_app/domain/sensor_events.dart';
 
 import 'harness.dart';
 
@@ -11,6 +12,22 @@ ProviderContainer container(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
 
 void main() {
+  testWidgets('button presses show localized feedback', (tester) async {
+    final h = await AppHarness.launch(tester);
+
+    h.mock.emitButtonPress(ButtonPressType.short);
+    await h.advance(const Duration(milliseconds: 300));
+    expect(
+      container(tester).read(sessionProvider).buttonPress?.type,
+      ButtonPressType.short,
+    );
+    expect(find.text('Short sensor button press'), findsOneWidget);
+
+    h.mock.emitButtonPress(ButtonPressType.long);
+    await h.advance(const Duration(milliseconds: 300));
+    expect(find.text('Long sensor button press'), findsOneWidget);
+  });
+
   testWidgets(
     'without a paired sensor the app still starts on the main screen',
     (tester) async {
