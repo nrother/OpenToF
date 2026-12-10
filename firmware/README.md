@@ -93,6 +93,8 @@ and [`../docs/PROTOCOL.md`](../docs/PROTOCOL.md).
 - The sensor sleeps (EM4) after `SLEEP_AFTER_IDLE_MS` without a connected app and without a jump, or as soon as the
   button has been continuously held for more than 4 seconds. With `BUTTON_WAKEUP_ENABLED`, EM4 entry waits for
   release because a held-low PA05 would immediately wake the MCU.
+- Before sleep, the firmware explicitly disconnects an active BLE central and gives the controller time to process
+  the disconnect before shutting down the BLE stack.
 - Releasing before 1 second logs and notifies a short press; releasing from 1 through 4 seconds logs and notifies a
   long press. These serial messages require `DEBUG_SERIAL`.
 - By default, the IMU's interrupt pins are not wired, so a timer wakes the MCU every `SLEEP_POLL_INTERVAL_MS` to read

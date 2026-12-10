@@ -51,7 +51,6 @@
 #define SLEEP_POLL_INTERVAL_MS 3000
 
 // Button press handling (PA05, active low).
-#define BUTTON_PIN PA5
 #define BUTTON_DEBOUNCE_MS 50UL
 #define BUTTON_SHORT_PRESS_MAX_MS 500UL
 #define BUTTON_SLEEP_HOLD_MS 4000UL
@@ -98,6 +97,7 @@
 #define BATTERY_SENSE_PIN PD4
 #define RF_SWITCH_POWER_PIN PB5
 #define RF_SWITCH_PIN PB4  // LOW = onboard antenna
+#define BUTTON_PIN PA5
 
 #define BATTERY_INTERVAL_MS 30000UL
 

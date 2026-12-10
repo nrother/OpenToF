@@ -176,6 +176,17 @@ static bool bleConnected() { return bleIsConnected; }
 // Stops advertising and shuts the BLE stack down (before deep sleep).
 static void bleEnd() {
   BLE.stopAdvertise();
+  if (BLE.connected()) {
+    LOG("Disconnecting BLE before sleep");
+    if (!BLE.disconnect()) LOG("BLE disconnect request failed");
+
+    // Let the controller process the disconnect before its HCI transport is deinitialized.
+    const uint32_t disconnectStartedMs = millis();
+    while (millis() - disconnectStartedMs < 100) {
+      BLE.poll();
+      delay(1);
+    }
+  }
   BLE.end();
 }
 

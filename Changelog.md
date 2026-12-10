@@ -15,6 +15,7 @@ For the reasoning behind individual choices see `docs/DECISIONS.md`; this file o
 
 ### Sensor firmware
 - **Button control:** release before 0.5 seconds for a short press, or from 0.5 through 4 seconds for a long press; both notify the app and log over Serial. Holding for more than 4 seconds starts shutdown.
+- **Fixed:** button-triggered sleep now disconnects the app before shutting down Bluetooth.
 - **Configurable button wake:** set `BUTTON_WAKEUP_ENABLED` to use the PA05 button instead of IMU motion to wake from deep sleep. In this mode the IMU stays off and the MCU has no periodic wakeups.
 
 ### App

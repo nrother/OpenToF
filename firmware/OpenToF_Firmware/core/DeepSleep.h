@@ -51,9 +51,7 @@ static bool wasWokenFromDeepSleep() {
 #if BUTTON_WAKEUP_ENABLED
 // Enters EM4 with all pads hold until wakeup; does not return. RAM content is lost on wake.
 static void deepSleepEnter() {
-  GPIO_Port_TypeDef hw_port = getSilabsPortFromArduinoPin(BUTTON_PIN);
-  uint32_t hw_pin = getSilabsPinFromArduinoPin(BUTTON_PIN);
-  GPIO_EM4WUExtIntConfig(hw_port, hw_pin, 0, false, true);  // PA05 / EM4WU0, active low
+  GPIO_EM4WUExtIntConfig(gpioPortA, 5, 0, false, true);  // PA05 / EM4WU0, active low
 
   EMU_EM4Init_TypeDef em4Init = EMU_EM4INIT_DEFAULT;
   em4Init.pinRetentionMode = emuPinRetentionEm4Exit;
