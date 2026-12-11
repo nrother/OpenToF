@@ -142,6 +142,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get connectionNotPaired => 'Kein Sensor gekoppelt';
 
   @override
+  String get buttonShortPressFeedback => 'Kurzer Tastendruck am Sensor';
+
+  @override
+  String get buttonLongPressFeedback => 'Langer Tastendruck am Sensor';
+
+  @override
   String batteryTooltip(int value) {
     return 'Akku $value %';
   }
@@ -482,7 +488,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get ledGoingToSleepMeaning =>
-      'Sensor wechselt in den Schlafmodus. (Nach 1 min ohne App-Verbidung und ohne Sprung.)';
+      'Sensor wechselt in den Schlafmodus. (Nach 1 min ohne App-Verbindung und ohne Sprung.)';
 
   @override
   String get ledAsleepTitle => 'Aus';
@@ -492,7 +498,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get ledAsleepMeaning =>
-      'Sensor schläft oder Akku leer. Zum Aufwecken schütteln.';
+      'Sensor schläft oder Akku ist leer. Zum Aufwecken schütteln oder die Taste drücken.';
 
   @override
   String get ledWokeUpTitle => '3-mal kurzes Blinken, dann langsames Blinken';
@@ -501,7 +507,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get ledWokeUpTiming => '0,08 s an, 0,08 s aus, 3-mal';
 
   @override
-  String get ledWokeUpMeaning => 'Sensor is durch Bewegung aufgewacht.';
+  String get ledWokeUpMeaning => 'Sensor ist aufgewacht.';
 
   @override
   String get ledErrorTitle => 'Schnelles Blinken ohne Ende';
@@ -539,7 +545,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get ledChargedMeaning => 'Ladevorgang abgeschlossen.';
 
   @override
-  String get ledChargeOffTitle => 'Aus (bei Verbidung zum Ladegerät)';
+  String get ledChargeOffTitle => 'Aus (bei Verbindung zum Ladegerät)';
 
   @override
   String get ledChargeOffTiming => 'Kein Licht';

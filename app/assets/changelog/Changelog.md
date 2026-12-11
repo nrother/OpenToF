@@ -9,6 +9,18 @@ firmware 0.4.x, and older firmware (≤ 0.3.2) no longer works with the new app 
 
 For the reasoning behind individual choices see `docs/DECISIONS.md`; this file only says what changed.
 
+## 0.9.0 — unreleased (2026-12-02)
+
+**App 0.9.0** (build 8) and **firmware 0.9.0**. BLE event protocol remains version 3; the button characteristic is an optional addition.
+
+### Sensor firmware
+- **Button control:** release before 0.5 seconds for a short press, or from 0.5 through 4 seconds for a long press; both notify the app and log over Serial. Holding for more than 4 seconds starts shutdown.
+- **Fixed:** button-triggered sleep now disconnects the app before shutting down Bluetooth.
+- **Configurable button wake:** set `BUTTON_WAKEUP_ENABLED` to use the PA05 button instead of IMU motion to wake from deep sleep. In this mode the IMU stays off and the MCU has no periodic wakeups.
+
+### App
+- **Button feedback:** short and long press notifications display brief feedback in the app.
+
 ## 0.8.0 — unreleased (2026-12-03)
 
 **App 0.8.0** (build 7) and **firmware 0.8.0**. New BLE protocol 3: app 0.8 needs firmware 0.8 and vice versa;

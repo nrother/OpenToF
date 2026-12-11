@@ -30,6 +30,7 @@ class MockSensor implements Sensor {
   late DateTime _epoch;
 
   final _events = StreamController<JumpEvent>.broadcast();
+  final _buttonPresses = StreamController<ButtonPressEvent>.broadcast();
   final _battery = StreamController<int>.broadcast();
   final _health = StreamController<SensorHealth>.broadcast();
   final _unsupported = StreamController<int>.broadcast();
@@ -53,6 +54,8 @@ class MockSensor implements Sensor {
 
   @override
   Stream<JumpEvent> get events => _events.stream;
+  @override
+  Stream<ButtonPressEvent> get buttonPresses => _buttonPresses.stream;
   @override
   Stream<int> get batteryLevel => _battery.stream;
   @override
@@ -125,11 +128,16 @@ class MockSensor implements Sensor {
     modelNumber: 'OpenToF Sensor (simulated)',
     serialNumber: 'MOCK-0001',
     hardwareRevision: '0.1',
-    firmwareRevision: '0.6.0',
+    firmwareRevision: '0.9.0',
     softwareRevision: 'MockJumpDetector',
   );
 
   // ---- Simulation controls (debug UI / tests) ----
+
+  void emitButtonPress(ButtonPressType type) {
+    if (_current != SensorConnectionState.connected) return;
+    _buttonPresses.add(ButtonPressEvent(type: type, receivedAt: _clock()));
+  }
 
   /// Emits one complete jump immediately: takeoff, then landing. Contact
   /// time is measured from the previous landing (unknown for the first jump).
@@ -260,6 +268,7 @@ class MockSensor implements Sensor {
   Future<void> close() async {
     await disconnect();
     await _events.close();
+    await _buttonPresses.close();
     await _battery.close();
     await _health.close();
     await _unsupported.close();

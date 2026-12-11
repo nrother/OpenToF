@@ -25,9 +25,11 @@ static const int EVENT_FIXED_BYTES = 8;
 static BLECharacteristic eventChar(UUID_EVENT, BLENotify, EVENT_FIXED_BYTES, false);
 static BLECharacteristic nameChar(UUID_NAME, BLERead | BLEWrite, NAME_MAX_BYTES, false);
 static BLECharacteristic healthChar(UUID_HEALTH, BLERead | BLENotify, HEALTH_BYTES, false);
+static BLECharacteristic buttonChar(UUID_BUTTON, BLENotify, 1, false);
 static BLEDescriptor eventDescription(SIG_DESC_USER_DESCRIPTION, DESC_EVENT);
 static BLEDescriptor nameDescription(SIG_DESC_USER_DESCRIPTION, DESC_NAME);
 static BLEDescriptor healthDescription(SIG_DESC_USER_DESCRIPTION, DESC_HEALTH);
+static BLEDescriptor buttonDescription(SIG_DESC_USER_DESCRIPTION, DESC_BUTTON);
 
 // ---- Battery service ----
 static BLEService batteryService(SIG_SVC_BATTERY);
@@ -62,6 +64,12 @@ static void bleNotifyEvent(uint16_t jumpId, bool landing, uint32_t timeMs) {
   payload[3] = landing ? 1 : 0;
   putU32LE(payload + 4, timeMs);
   eventChar.writeValue(payload, sizeof(payload));
+}
+
+// Sends one button notification: 0 = short press, 1 = long press.
+static void bleNotifyButtonPress(bool longPress) {
+  uint8_t payload = longPress ? 1 : 0;
+  buttonChar.writeValue(&payload, sizeof(payload));
 }
 
 static void bleSetBatteryLevel(uint8_t percent) { batteryLevelChar.writeValue(percent); }
@@ -121,10 +129,12 @@ static bool bleBegin(const TransitionSource& algorithm) {
   eventChar.addDescriptor(eventDescription);
   nameChar.addDescriptor(nameDescription);
   healthChar.addDescriptor(healthDescription);
+  buttonChar.addDescriptor(buttonDescription);
 
   jumpService.addCharacteristic(eventChar);
   jumpService.addCharacteristic(nameChar);
   jumpService.addCharacteristic(healthChar);
+  jumpService.addCharacteristic(buttonChar);
 
   batteryService.addCharacteristic(batteryLevelChar);
 
@@ -166,6 +176,17 @@ static bool bleConnected() { return bleIsConnected; }
 // Stops advertising and shuts the BLE stack down (before deep sleep).
 static void bleEnd() {
   BLE.stopAdvertise();
+  if (BLE.connected()) {
+    LOG("Disconnecting BLE before sleep");
+    if (!BLE.disconnect()) LOG("BLE disconnect request failed");
+
+    // Let the controller process the disconnect before its HCI transport is deinitialized.
+    const uint32_t disconnectStartedMs = millis();
+    while (millis() - disconnectStartedMs < 100) {
+      BLE.poll();
+      delay(1);
+    }
+  }
   BLE.end();
 }
 

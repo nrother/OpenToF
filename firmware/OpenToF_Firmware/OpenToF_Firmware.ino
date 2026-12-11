@@ -68,29 +68,76 @@ static void updateStatusLed() {
 }
 
 #if DEEP_SLEEP_ACTIVE
-// Goes to deep sleep now; a connected app is disconnected first. Returns only if the IMU could
-// not be set up as the wake-up source.
+// Goes to deep sleep now; a connected app is disconnected first. Returns if IMU wake setup fails.
 static void sleepNow() {
+#if !BUTTON_WAKEUP_ENABLED
   if (!imuSource.armWakeOnMotion()) {
     // Without a working wake-up source the device would sleep forever: stay awake instead.
     if (!imuSource.begin()) fatalBlink("IMU wake-up setup failed");
     return;
   }
+#endif
   bleEnd();
   blinkLed(6, 150);  // going to sleep now
 
-  // Every pad keeps its current state during the sleep (see DeepSleep.h). The IMU will be
-  // powered, but everything else should be off.
+  // Every pad keeps its current state during sleep (see DeepSleep.h).
   digitalWrite(LED_BUILTIN, LED_BUILTIN_INACTIVE);
   digitalWrite(BATTERY_ENABLE_ADC_PIN, LOW);
   digitalWrite(RF_SWITCH_POWER_PIN, LOW);
+#if BUTTON_WAKEUP_ENABLED
+  // turn the IMU off when the wakeup source is the button
+  digitalWrite(IMU_POWER_PIN, LOW);
+#endif
 #if DEBUG_SERIAL
   Serial.flush();
 #endif
 
+#if BUTTON_WAKEUP_ENABLED
+  // The button is the active-low EM4 wake source; entering EM4 while it is held
+  // would immediately wake the MCU again. Wait for the user to release the button.
+  while (digitalRead(BUTTON_PIN) == LOW) delay(10);
+#endif
+
   deepSleepEnter();
 }
+#endif
 
+static void pollButton() {
+  static bool rawPressed = false;
+  static bool pressed = false;
+  static uint32_t rawChangedMs = 0;
+  static uint32_t pressedAtMs = 0;
+
+  const uint32_t now = millis();
+  const bool nextRawPressed = digitalRead(BUTTON_PIN) == LOW;
+  if (nextRawPressed != rawPressed) {
+    rawPressed = nextRawPressed;
+    rawChangedMs = now;
+  }
+  if (rawPressed != pressed && now - rawChangedMs >= BUTTON_DEBOUNCE_MS) {
+    // there was a real change
+    pressed = rawPressed;
+    if (pressed) {
+      pressedAtMs = now;
+    } else {
+      // button was released
+      const uint32_t heldMs = rawChangedMs - pressedAtMs;
+      const bool longPress = heldMs >= BUTTON_SHORT_PRESS_MAX_MS;
+      LOG(longPress ? "Long button press" : "Short button press");
+      bleNotifyButtonPress(longPress);
+    }
+  }
+
+#if DEEP_SLEEP_ACTIVE
+  if (pressed && now - pressedAtMs > BUTTON_SLEEP_HOLD_MS) {
+    LOG("Button held, going to deep sleep");
+    sleepNow();
+    return; // will not be reached
+  }
+#endif
+}
+
+#if DEEP_SLEEP_ACTIVE
 // Go to deep sleep after SLEEP_AFTER_IDLE_MS without a BLE connection and without
 // a takeoff/landing (`activity = true`). Must be called once per loop().
 static void sleepWhenIdleOrAsked(bool activity) {
@@ -109,22 +156,25 @@ static void sleepWhenIdleOrAsked(bool activity) {
 
 void setup() {
 #if DEEP_SLEEP_ACTIVE
-  // Woken by the sleep timer: only ask the IMU for motion and sleep again if there was none.
+  // In IMU wake mode: only ask the IMU for motion and sleep again if there was none.
   // This should be as fast as possible to save power
   const bool wokenFromDeepSleep = wasWokenFromDeepSleep();
+#if !BUTTON_WAKEUP_ENABLED
   if (wokenFromDeepSleep && !imuSource.motionSinceSleep()) deepSleepEnter();
+#endif
 #endif
 
 #if DEBUG_SERIAL || SERIAL_REPLAY_MODE
   Serial.begin(SERIAL_BAUD);
 #endif
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
   pinMode(LED_BUILTIN, OUTPUT);
   digitalWrite(LED_BUILTIN, LED_BUILTIN_INACTIVE);
   LOG(String("OpenToF firmware ") + FIRMWARE_VERSION + " (hardware " + HARDWARE_REVISION + ")");
 #if DEEP_SLEEP_ACTIVE
   if (wokenFromDeepSleep) {
-    LOG("Woke up from deep sleep: motion detected");
-    blinkLed(3, 80);  // show that the shake was noticed
+    LOG("Woke up from deep sleep");
+    blinkLed(3, 80);
   }
 #endif
 
@@ -166,6 +216,7 @@ void setup() {
 
 void loop() {
   blePoll();
+  pollButton();
 
   source->poll();
   const bool activity = publisher.takeActivity();

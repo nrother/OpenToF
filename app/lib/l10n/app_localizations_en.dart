@@ -141,6 +141,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectionNotPaired => 'No sensor paired';
 
   @override
+  String get buttonShortPressFeedback => 'Short sensor button press';
+
+  @override
+  String get buttonLongPressFeedback => 'Long sensor button press';
+
+  @override
   String batteryTooltip(int value) {
     return 'Battery $value %';
   }
@@ -491,7 +497,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ledAsleepMeaning =>
-      'Sensor is asleep or battery empty. Shake the sensor to wake it.';
+      'Sensor is asleep or battery empty. Shake it, or press its button.';
 
   @override
   String get ledWokeUpTitle => '3 short blinks, then slow blinking';
@@ -500,7 +506,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ledWokeUpTiming => '0.08 s on, 0.08 s off, 3 times';
 
   @override
-  String get ledWokeUpMeaning => 'Sensor woke up from movement.';
+  String get ledWokeUpMeaning => 'Sensor woke up.';
 
   @override
   String get ledErrorTitle => 'Fast blinking that does not stop';

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/routine.dart';
+import '../../domain/sensor_events.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../settings/settings_screen.dart';
@@ -20,6 +21,21 @@ class MainScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
+    ref.listen(sessionProvider.select((s) => s.buttonPress), (_, press) {
+      if (press == null) return;
+      final message = switch (press.type) {
+        ButtonPressType.short => l.buttonShortPressFeedback,
+        ButtonPressType.long => l.buttonLongPressFeedback,
+      };
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(message),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+    });
     final connection = ref.watch(sessionProvider.select((s) => s.connection));
     final battery = ref.watch(sessionProvider.select((s) => s.batteryLevel));
     final routine = ref.watch(sessionProvider.select((s) => s.routine));

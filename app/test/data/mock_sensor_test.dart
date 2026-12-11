@@ -43,6 +43,14 @@ void main() {
     expect(events[1].deviceTimeMs - events[0].deviceTimeMs, 1234);
   });
 
+  test('button press events are emitted while connected', () async {
+    final presses = <ButtonPressEvent>[];
+    s.buttonPresses.listen(presses.add);
+    s.emitButtonPress(ButtonPressType.long);
+    await Future<void>.delayed(Duration.zero);
+    expect(presses.map((press) => press.type), [ButtonPressType.long]);
+  });
+
   test('contact time is measured from the previous landing', () async {
     final a = JumpAssembler();
     s.emitJump();

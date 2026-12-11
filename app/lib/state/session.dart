@@ -60,6 +60,7 @@ class SessionController extends Notifier<SessionState> {
     _subs.addAll([
       sensor.connectionState.listen(_onConnection),
       sensor.events.listen(_onSensorEvent),
+      sensor.buttonPresses.listen(_onButtonPress),
       sensor.batteryLevel.listen(_onBattery),
       sensor.health.listen((h) => state = state.copyWith(health: h)),
       sensor.unsupportedProtocol.listen(
@@ -83,6 +84,10 @@ class SessionController extends Notifier<SessionState> {
   Future<void> shutdown() async => _sensor?.disconnect();
 
   // ---- sensor events ----
+
+  void _onButtonPress(ButtonPressEvent press) {
+    state = state.copyWith(buttonPress: press);
+  }
 
   void _onConnection(SensorConnectionState c) {
     final connected = c == SensorConnectionState.connected;
