@@ -17,7 +17,8 @@ import '../../domain/sensor_health.dart';
 ///  - Name             (Read/Write): UTF-8 string
 ///  - Health           (Read/Notify): version u8, flags u8, PLL frequency u32 mHz
 ///                     followed by uptime u32 seconds
-///  - Button           (Notify): button type u8; 0 = short, 1 = long
+///  - Button           (Notify): gesture u8; 0 = short, 1 = long,
+///                     2 = double click, 3 = triple click
 
 class BleProtocol {
   BleProtocol._();
@@ -56,13 +57,28 @@ class BleProtocol {
     List<int> data,
     DateTime receivedAt,
   ) {
-    if (data.length != 1 || data[0] < 0 || data[0] > 1) return null;
-    final type = data[0] == 0 ? ButtonPressType.short : ButtonPressType.long;
-    return ButtonPressEvent(type: type, receivedAt: receivedAt);
+    if (data.length != 1) return null;
+    final type = switch (data.single) {
+      0 => ButtonPressType.short,
+      1 => ButtonPressType.long,
+      2 => ButtonPressType.doubleClick,
+      3 => ButtonPressType.tripleClick,
+      _ => null,
+    };
+    return type == null
+        ? null
+        : ButtonPressEvent(type: type, receivedAt: receivedAt);
   }
 
   static Uint8List encodeButtonPress(ButtonPressType type) =>
-      Uint8List.fromList([type == ButtonPressType.short ? 0 : 1]);
+      Uint8List.fromList([
+        switch (type) {
+          ButtonPressType.short => 0,
+          ButtonPressType.long => 1,
+          ButtonPressType.doubleClick => 2,
+          ButtonPressType.tripleClick => 3,
+        },
+      ]);
 
   /// The protocol byte of an event payload that [parseEvent] rejects only
   /// because it is not [protocolVersion]; null otherwise.

@@ -41,6 +41,7 @@
   "connectionNotPaired": "Kein Sensor gekoppelt",
   "buttonShortPressFeedback": "Kurzer Tastendruck am Sensor",
   "buttonLongPressFeedback": "Langer Tastendruck am Sensor",
+  "buttonDoubleClickFeedback": "Doppelklick am Sensor",
   "batteryTooltip": "Akku {value} %",
   "batteryUnknown": "Akkustand unbekannt",
   "settings": "Einstellungen",

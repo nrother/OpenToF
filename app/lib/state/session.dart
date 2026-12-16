@@ -86,6 +86,13 @@ class SessionController extends Notifier<SessionState> {
   // ---- sensor events ----
 
   void _onButtonPress(ButtonPressEvent press) {
+    if (press.type == ButtonPressType.tripleClick) {
+      final settings = ref.read(settingsProvider);
+      if (settings.isPaired && settings.pairedDeviceId == _sensor?.id) {
+        ref.read(settingsProvider.notifier).unpair();
+      }
+      return;
+    }
     state = state.copyWith(buttonPress: press);
   }
 

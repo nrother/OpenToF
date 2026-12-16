@@ -103,36 +103,73 @@ static void sleepNow() {
 #endif
 
 static void pollButton() {
-  static bool rawPressed = false;
-  static bool pressed = false;
-  static uint32_t rawChangedMs = 0;
-  static uint32_t pressedAtMs = 0;
+  static bool rawPressed = false; // last raw state
+  static bool pressed = false; // last debounced state
+  static uint32_t lastChange = 0;
+  static uint32_t pressStart = 0;
+  static uint32_t lastRelease = 0;
+  static uint8_t clicks = 0;
 
   const uint32_t now = millis();
-  const bool nextRawPressed = digitalRead(BUTTON_PIN) == LOW;
-  if (nextRawPressed != rawPressed) {
-    rawPressed = nextRawPressed;
-    rawChangedMs = now;
+
+  // Debounce
+  bool raw = digitalRead(BUTTON_PIN) == LOW;
+
+  if (raw != rawPressed) { // there was a physical change
+    rawPressed = raw;
+    lastChange = now;
   }
-  if (rawPressed != pressed && now - rawChangedMs >= BUTTON_DEBOUNCE_MS) {
-    // there was a real change
-    pressed = rawPressed;
+
+  if (raw != pressed && now - lastChange >= BUTTON_DEBOUNCE_MS) { // there was a change hold long enough for debouncing
+    pressed = raw;
+
     if (pressed) {
-      pressedAtMs = now;
+      // Button pressed
+      pressStart = lastChange;
     } else {
-      // button was released
-      const uint32_t heldMs = rawChangedMs - pressedAtMs;
-      const bool longPress = heldMs >= BUTTON_SHORT_PRESS_MAX_MS;
-      LOG(longPress ? "Long button press" : "Short button press");
-      bleNotifyButtonPress(longPress);
+      // Button released
+      uint32_t duration = lastChange - pressStart;
+
+      if (duration >= BUTTON_SHORT_PRESS_MAX_MS) {
+        LOG("Long button press");
+        bleNotifyButtonPress(ButtonGesture::LongPress);
+      } else {
+        clicks++;
+        lastRelease = lastChange;
+      }
     }
   }
 
+  // Multi-click sequence handling
+  if (clicks > 0) {
+    bool timeout = !pressed && !rawPressed && now - lastRelease >= BUTTON_CLICK_GAP_MS; // cannot longer be a multi-click
+
+    bool longPressStarted = pressed && now - pressStart >= BUTTON_SHORT_PRESS_MAX_MS; // is a long-press, so no multi-click
+
+    if (clicks == 3 || timeout || longPressStarted) {
+      switch (clicks) {
+        case 1:
+          LOG("Short button press");
+          bleNotifyButtonPress(ButtonGesture::ShortPress);
+          break;
+        case 2:
+          LOG("Double button click");
+          bleNotifyButtonPress(ButtonGesture::DoubleClick);
+          break;
+        case 3:
+          LOG("Triple button click");
+          bleNotifyButtonPress(ButtonGesture::TripleClick);
+          break;
+      }
+      clicks = 0;
+    }
+  }
+
+  // Deep sleep on very long hold
 #if DEEP_SLEEP_ACTIVE
-  if (pressed && now - pressedAtMs > BUTTON_SLEEP_HOLD_MS) {
+  if (pressed && now - pressStart > BUTTON_SLEEP_HOLD_MS) {
     LOG("Button held, going to deep sleep");
     sleepNow();
-    return; // will not be reached
   }
 #endif
 }

@@ -53,6 +53,7 @@
 // Button press handling (PA05, active low).
 #define BUTTON_DEBOUNCE_MS 50UL
 #define BUTTON_SHORT_PRESS_MAX_MS 500UL
+#define BUTTON_CLICK_GAP_MS 350UL
 #define BUTTON_SLEEP_HOLD_MS 4000UL
 
 // How hard the device must be moved to wake up (IMU registers, see the LSM6DS3TR-C datasheet).

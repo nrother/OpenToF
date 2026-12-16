@@ -137,20 +137,24 @@ void main() {
     expect(BleProtocol.foreignProtocol([]), isNull);
   });
 
-  test('button press notifications parse the short and long values', () {
-    final short = BleProtocol.parseButtonPress([0], t)!;
-    expect(short.type, ButtonPressType.short);
-    expect(short.receivedAt, t);
-
-    final long = BleProtocol.parseButtonPress([1], t)!;
-    expect(long.type, ButtonPressType.long);
-    expect(long.receivedAt, t);
+  test('button gesture notifications use the assigned wire values', () {
+    const gestures = {
+      0: ButtonPressType.short,
+      1: ButtonPressType.long,
+      2: ButtonPressType.doubleClick,
+      3: ButtonPressType.tripleClick,
+    };
+    for (final entry in gestures.entries) {
+      final press = BleProtocol.parseButtonPress([entry.key], t)!;
+      expect(press.type, entry.value);
+      expect(press.receivedAt, t);
+      expect(BleProtocol.encodeButtonPress(entry.value), [entry.key]);
+    }
 
     expect(BleProtocol.parseButtonPress([], t), isNull);
-    expect(BleProtocol.parseButtonPress([2], t), isNull);
+    expect(BleProtocol.parseButtonPress([-1], t), isNull);
+    expect(BleProtocol.parseButtonPress([4], t), isNull);
     expect(BleProtocol.parseButtonPress([0, 1], t), isNull);
-    expect(BleProtocol.encodeButtonPress(ButtonPressType.short), [0]);
-    expect(BleProtocol.encodeButtonPress(ButtonPressType.long), [1]);
   });
 
   test('battery level 0-100 only', () {

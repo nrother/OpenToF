@@ -344,6 +344,12 @@ abstract class AppLocalizations {
   /// **'Long sensor button press'**
   String get buttonLongPressFeedback;
 
+  /// No description provided for @buttonDoubleClickFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor button double-clicked'**
+  String get buttonDoubleClickFeedback;
+
   /// No description provided for @batteryTooltip.
   ///
   /// In en, this message translates to:

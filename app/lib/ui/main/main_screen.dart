@@ -26,7 +26,10 @@ class MainScreen extends ConsumerWidget {
       final message = switch (press.type) {
         ButtonPressType.short => l.buttonShortPressFeedback,
         ButtonPressType.long => l.buttonLongPressFeedback,
+        ButtonPressType.doubleClick => l.buttonDoubleClickFeedback,
+        ButtonPressType.tripleClick => null, // Handled by the session.
       };
+      if (message == null) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(

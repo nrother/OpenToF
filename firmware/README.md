@@ -51,7 +51,7 @@ free function in the `.ino` must not use a sketch-defined type in its signature.
 | `SLEEP_AFTER_IDLE_MS` | 60 s | Idle time (no app connected, no jump) before sleeping |
 | `SLEEP_POLL_INTERVAL_MS` | 3 s | In IMU wake mode, how often the sleeping sensor checks for motion |
 | `IMU_WAKE_UP_THS` / `_DUR` | 0x02 / 0x00 | How hard it must be moved to wake up |
-| Button timings | 0.5 s / 4 s | Release before 0.5 s = short; release from 0.5–4 s = long; hold over 4 s = deep sleep |
+| Button timings | 0.5 s / 350 ms / 4 s | Release before 0.5 s = short; gaps under 350 ms group short presses; release from 0.5–4 s = long; hold over 4 s = deep sleep |
 | `FIRMWARE_VERSION` | | Bump on every release (see "Releasing" in the root README) |
 
 ### Replaying recorded IMU data
@@ -95,8 +95,9 @@ and [`../docs/PROTOCOL.md`](../docs/PROTOCOL.md).
   release because a held-low PA05 would immediately wake the MCU.
 - Before sleep, the firmware explicitly disconnects an active BLE central and gives the controller time to process
   the disconnect before shutting down the BLE stack.
-- Releasing before 1 second logs and notifies a short press; releasing from 1 through 4 seconds logs and notifies a
-  long press. These serial messages require `DEBUG_SERIAL`.
+- One, two, or three short presses produce a single, double, or triple-click notification. The app shows brief
+  feedback on a double click and unpairs on a triple click. A long press is reported on release. The firmware also
+  logs these gestures when `DEBUG_SERIAL` is enabled.
 - By default, the IMU's interrupt pins are not wired, so a timer wakes the MCU every `SLEEP_POLL_INTERVAL_MS` to read
   the IMU's wake-up flag. Each wake-up is a reset. Set `BUTTON_WAKEUP_ENABLED` to `1` to instead wake on the
   active-low PA05 button (EM4WU0); in this mode there are no periodic wakeups and the IMU is powered off during sleep.

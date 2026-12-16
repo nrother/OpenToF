@@ -24,7 +24,7 @@ class JumpEvent {
   bool get isLanding => type == JumpEventType.landing;
 }
 
-enum ButtonPressType { short, long }
+enum ButtonPressType { short, long, doubleClick, tripleClick }
 
 class ButtonPressEvent {
   const ButtonPressEvent({required this.type, required this.receivedAt});

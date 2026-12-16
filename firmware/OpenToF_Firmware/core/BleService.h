@@ -66,9 +66,8 @@ static void bleNotifyEvent(uint16_t jumpId, bool landing, uint32_t timeMs) {
   eventChar.writeValue(payload, sizeof(payload));
 }
 
-// Sends one button notification: 0 = short press, 1 = long press.
-static void bleNotifyButtonPress(bool longPress) {
-  uint8_t payload = longPress ? 1 : 0;
+static void bleNotifyButtonPress(ButtonGesture gesture) {
+  uint8_t payload = static_cast<uint8_t>(gesture);
   buttonChar.writeValue(&payload, sizeof(payload));
 }
 

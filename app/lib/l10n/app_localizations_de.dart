@@ -148,6 +148,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get buttonLongPressFeedback => 'Langer Tastendruck am Sensor';
 
   @override
+  String get buttonDoubleClickFeedback => 'Doppelklick am Sensor';
+
+  @override
   String batteryTooltip(int value) {
     return 'Akku $value %';
   }

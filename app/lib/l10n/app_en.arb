@@ -52,6 +52,7 @@
   "connectionNotPaired": "No sensor paired",
   "buttonShortPressFeedback": "Short sensor button press",
   "buttonLongPressFeedback": "Long sensor button press",
+  "buttonDoubleClickFeedback": "Sensor button double-clicked",
   "batteryTooltip": "Battery {value} %",
   "@batteryTooltip": { "placeholders": { "value": { "type": "int" } } },
   "batteryUnknown": "Battery unknown",

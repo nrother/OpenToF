@@ -2,6 +2,8 @@
 // lib/data/ble/ble_protocol.dart in the app. All multi-byte values are little-endian.
 #pragma once
 
+#include <stdint.h>
+
 // ============================================================================
 // OpenToF custom protocol, version 3 (PROTOCOL_VERSION)
 // ============================================================================
@@ -14,6 +16,14 @@
 #define UUID_EVENT "6f70656e-546f-4600-0005-000000000000"
 #define UUID_HEALTH "6f70656e-546f-4600-000b-000000000000"
 #define UUID_BUTTON "6f70656e-546f-4600-000c-000000000000"
+
+// Payload values for UUID_BUTTON (one byte per gesture).
+enum class ButtonGesture : uint8_t {
+  ShortPress = 0,
+  LongPress = 1,
+  DoubleClick = 2,
+  TripleClick = 3,
+};
 
 // Human-readable descriptions of the custom characteristics. They are sent as GATT
 // "Characteristic User Description" descriptors (0x2901).
