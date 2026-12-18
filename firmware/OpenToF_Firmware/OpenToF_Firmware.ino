@@ -89,7 +89,8 @@ static void sleepNow() {
   digitalWrite(IMU_POWER_PIN, LOW);
 #endif
 #if DEBUG_SERIAL
-  Serial.flush();
+  // Release UART pins to prevent backfeeding the USB-powered SAMD11.
+  Serial.end();
 #endif
 
 #if BUTTON_WAKEUP_ENABLED
@@ -202,7 +203,12 @@ void setup() {
 #endif
 
 #if DEBUG_SERIAL || SERIAL_REPLAY_MODE
-  Serial.begin(SERIAL_BAUD);
+  #if DEEP_SLEEP_ACTIVE
+    // UART initialization after EM4 wake-up can cause a reset if USB
+    // was disconnected during sleep (this is a hardware problem)
+    if (!wokenFromDeepSleep)
+  #endif
+    Serial.begin(SERIAL_BAUD);
 #endif
   pinMode(BUTTON_PIN, INPUT_PULLUP);
   pinMode(LED_BUILTIN, OUTPUT);
