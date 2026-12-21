@@ -113,7 +113,8 @@ The BLE interface itself is specified in [`PROTOCOL.md`](PROTOCOL.md); this file
   pattern. Its texts and timings are written into the app, so they must be changed together with the firmware
   (`firmware/README.md`, "LED signals").
 - **In-app changelog** (2026-10-09): *Settings → Version* shows the root `Changelog.md` in two tabs, App and Sensor
-  firmware. The file is the single source; the app bundles a copy (see "Releasing" in the root README).
+  firmware. The file is the single source and is bundled directly by the app (2026-12-21), avoiding a generated copy
+  that could drift.
 ## Android and iOS
 
 - Android: a **foreground service** keeps the BLE connection alive while a sensor is paired. Because of it there are

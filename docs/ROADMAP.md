@@ -37,7 +37,7 @@ app/lib/                        Flutter app (Riverpod 3)
     double_back_to_exit, format
   l10n/                         app_en.arb, app_de.arb (+ generated app_localizations*.dart)
 app/test/                       domain/, data/, ui/ (ui/harness.dart = app + MockSensor + fake clock/audio/export)
-app/tool/                       generate_sounds.dart, generate_branding.ps1, sync_changelog.dart
+app/tool/                       generate_sounds.dart, generate_branding.ps1
 ```
 
 Data flow: IMU → detector (`algorithms/`) → `JumpEventPublisher` (ids, takeoff/landing order) → BLE Event notification →

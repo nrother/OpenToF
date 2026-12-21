@@ -1,27 +1,12 @@
-import 'dart:io';
-
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opentof_app/domain/changelog.dart';
 
-/// The app shows a bundled copy of the repository's Changelog.md. Tests run
-/// with the app folder as working directory.
-String _read(String path) => File(path).readAsStringSync().replaceAll('\r', '');
-
 void main() {
-  const asset = 'assets/changelog/Changelog.md';
+  TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('the bundled changelog is the current Changelog.md', () {
-    expect(
-      _read(asset) == _read('../Changelog.md'),
-      isTrue,
-      reason:
-          '$asset is out of date with ../Changelog.md. '
-          'Run: dart run tool/sync_changelog.dart',
-    );
-  });
-
-  test('the bundled changelog has content for both tabs', () {
-    final log = Changelog.parse(_read(asset));
+  test('the bundled project changelog has content for both tabs', () async {
+    final log = Changelog.parse(await rootBundle.loadString('../Changelog.md'));
     expect(log.preamble, isNotEmpty);
     for (final part in ChangelogPart.values) {
       final releases = log.releasesFor(part);

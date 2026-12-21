@@ -93,8 +93,7 @@ changed, not why). Its format is read by the app, so keep to it:
 - `## <version> — <date>` per release, then `### App` and/or `### Sensor firmware` sections. A section whose heading
   names both (or neither) appears in both tabs of the in-app changelog.
 - Only paragraphs, `-` bullets, `**bold**`, `*italic*` and `` `code` `` (no tables, links or nested lists).
-- After editing it, run `dart run tool/sync_changelog.dart` in `app/` to update the app's copy
-  (`app/assets/changelog/Changelog.md`); `flutter test` fails while the copy is out of date.
+- The app bundles this root file directly, so there is no separate changelog copy to update.
 
 ## Status
 

@@ -21,7 +21,6 @@ After editing:
 | You changed | Run |
 |---|---|
 | `lib/l10n/app_en.arb` / `app_de.arb` | `flutter gen-l10n` (the generated `app_localizations*.dart` are committed) |
-| `../Changelog.md` | `dart run tool/sync_changelog.dart` (updates the bundled copy; `flutter test` fails until you do) |
 | the tones in `tool/generate_sounds.dart` | `dart run tool/generate_sounds.dart` |
 | the logo in `../img/` | `tool/generate_branding.ps1` (Windows PowerShell), then `dart run flutter_launcher_icons` and `dart run flutter_native_splash:create` |
 
