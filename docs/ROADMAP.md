@@ -47,8 +47,7 @@ Data flow: IMU → detector (`algorithms/`) → `JumpEventPublisher` (ids, takeo
 
 - [ ] Verify protocol 3 end-to-end over real BLE (firmware `DEMO_MODE 1` and TofNet): timestamp-only
       takeoff/landing events, their order, gaps (lost events) and sensor restarts.
-- [ ] Measure the sleep current; consider checking the IMU before `main()` to shorten the ~0.9 s boot per 3 s wake-up
-      check (I2C there currently hangs, see `firmware/deep_sleep_test/`).
+- [ ] Measure the sleep current.
 - [ ] Read the Device Information fields with a scanner app (e.g. nRF Connect).
 - [ ] Verify `TofNetJumpDetector` on-device against real trampoline data and confirm it keeps up with the IMU rate.
 - [ ] Real Android 10+ device: scan and permission prompts, foreground-service notification, background connection,

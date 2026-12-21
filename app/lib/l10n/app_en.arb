@@ -180,7 +180,7 @@
   "ledGoingToSleepMeaning": "Sensor is going to sleep. (After 1 min without app connection or jump.)",
   "ledAsleepTitle": "Off",
   "ledAsleepTiming": "No light",
-  "ledAsleepMeaning": "Sensor is asleep or battery empty. Shake it, or press its button.",
+  "ledAsleepMeaning": "Sensor is asleep or battery empty. Press the sensor button to wake it.",
   "ledWokeUpTitle": "3 short blinks, then slow blinking",
   "ledWokeUpTiming": "0.08 s on, 0.08 s off, 3 times",
   "ledWokeUpMeaning": "Sensor woke up.",

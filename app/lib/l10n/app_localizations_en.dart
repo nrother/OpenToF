@@ -500,7 +500,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ledAsleepMeaning =>
-      'Sensor is asleep or battery empty. Shake it, or press its button.';
+      'Sensor is asleep or battery empty. Press the sensor button to wake it.';
 
   @override
   String get ledWokeUpTitle => '3 short blinks, then slow blinking';

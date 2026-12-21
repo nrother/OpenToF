@@ -68,15 +68,8 @@ static void updateStatusLed() {
 }
 
 #if DEEP_SLEEP_ACTIVE
-// Goes to deep sleep now; a connected app is disconnected first. Returns if IMU wake setup fails.
+// Goes to deep sleep now; a connected app is disconnected first.
 static void sleepNow() {
-#if !BUTTON_WAKEUP_ENABLED
-  if (!imuSource.armWakeOnMotion()) {
-    // Without a working wake-up source the device would sleep forever: stay awake instead.
-    if (!imuSource.begin()) fatalBlink("IMU wake-up setup failed");
-    return;
-  }
-#endif
   bleEnd();
   blinkLed(6, 150);  // going to sleep now
 
@@ -84,20 +77,15 @@ static void sleepNow() {
   digitalWrite(LED_BUILTIN, LED_BUILTIN_INACTIVE);
   digitalWrite(BATTERY_ENABLE_ADC_PIN, LOW);
   digitalWrite(RF_SWITCH_POWER_PIN, LOW);
-#if BUTTON_WAKEUP_ENABLED
-  // turn the IMU off when the wakeup source is the button
   digitalWrite(IMU_POWER_PIN, LOW);
-#endif
 #if DEBUG_SERIAL
   // Release UART pins to prevent backfeeding the USB-powered SAMD11.
   Serial.end();
 #endif
 
-#if BUTTON_WAKEUP_ENABLED
   // The button is the active-low EM4 wake source; entering EM4 while it is held
   // would immediately wake the MCU again. Wait for the user to release the button.
   while (digitalRead(BUTTON_PIN) == LOW) delay(10);
-#endif
 
   deepSleepEnter();
 }
@@ -194,12 +182,7 @@ static void sleepWhenIdleOrAsked(bool activity) {
 
 void setup() {
 #if DEEP_SLEEP_ACTIVE
-  // In IMU wake mode: only ask the IMU for motion and sleep again if there was none.
-  // This should be as fast as possible to save power
   const bool wokenFromDeepSleep = wasWokenFromDeepSleep();
-#if !BUTTON_WAKEUP_ENABLED
-  if (wokenFromDeepSleep && !imuSource.motionSinceSleep()) deepSleepEnter();
-#endif
 #endif
 
 #if DEBUG_SERIAL || SERIAL_REPLAY_MODE

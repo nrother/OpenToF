@@ -977,7 +977,7 @@ abstract class AppLocalizations {
   /// No description provided for @ledAsleepMeaning.
   ///
   /// In en, this message translates to:
-  /// **'Sensor is asleep or battery empty. Shake it, or press its button.'**
+  /// **'Sensor is asleep or battery empty. Press the sensor button to wake it.'**
   String get ledAsleepMeaning;
 
   /// No description provided for @ledWokeUpTitle.
