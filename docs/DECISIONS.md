@@ -19,7 +19,7 @@ The BLE interface itself is specified in [`PROTOCOL.md`](PROTOCOL.md); this file
 - Debug builds contain a **simulated sensor** (`MockSensor`) behind the same interface as the real one, so the app
   can be developed and tested without hardware.
 
-## Sensor ↔ app protocol (protocol 1, 2026-09-26; protocol 2, 2026-11-24; protocol 3, 2026-11-30)
+## Sensor ↔ app protocol (protocol 1, 2026-09-26; protocol 2, 2026-11-24; protocol 3, 2026-11-30; button extension, 2026-12-02)
 
 - **The sensor sends events with its own timestamps, not durations.** The app computes flight time, time on bed,
   totals and height. Why: Bluetooth delays then never affect the measured times, and the app can recompute
@@ -44,6 +44,9 @@ The BLE interface itself is specified in [`PROTOCOL.md`](PROTOCOL.md); this file
   (≥ 0x8000 back, modulo 2¹⁶) or an event time lower than the last one as a sensor restart
   and forgets its jump bookkeeping. The first takeoff after that has no time on bed.
 - **Scan by Jump service UUID**, not by name (names can be changed).
+- **Button behavior** (2026-12-02): PA05 is an active-low button. Releasing it before 0.5 s sends a short-press notification; releasing it from 0.5 through 4 s sends a long-press notification. Holding for more than 4 s starts shutdown and is not reported to the app. EM4 entry waits for release because a held-low PA05 would immediately wake the MCU. In the app, press notifications show brief localized feedback.
+- **Multi-click gestures** (2026-12-16): Consecutive short presses with less than 350 ms between clicks are grouped into a single gesture so a triple click does not also trigger double-click feedback. A double click shows localized in-app feedback; a triple click uses the app's normal unpair flow so it stops reconnecting to that sensor.
+- **Button-only deep-sleep wake (2026-12-21):** PA05 is the only wake source from EM4; the IMU is powered off and no periodic MCU wakeups are used. Why: the product owner wants the button to be the only way to wake the sensor.
 - **BLE library: flutter_blue_plus with `License.nonprofit`.** The product owner confirmed OpenToF qualifies
   (2026-09-21). If that ever changes (e.g. commercial distribution), change the license in `ble_sensor.dart` or
   switch libraries.
@@ -110,7 +113,8 @@ The BLE interface itself is specified in [`PROTOCOL.md`](PROTOCOL.md); this file
   pattern. Its texts and timings are written into the app, so they must be changed together with the firmware
   (`firmware/README.md`, "LED signals").
 - **In-app changelog** (2026-10-09): *Settings → Version* shows the root `Changelog.md` in two tabs, App and Sensor
-  firmware. The file is the single source; the app bundles a copy (see "Releasing" in the root README).
+  firmware. The file is the single source and is bundled directly by the app (2026-12-21), avoiding a generated copy
+  that could drift.
 ## Android and iOS
 
 - Android: a **foreground service** keeps the BLE connection alive while a sensor is paired. Because of it there are
@@ -154,9 +158,8 @@ The BLE interface itself is specified in [`PROTOCOL.md`](PROTOCOL.md); this file
 - **No charging state over BLE** (2026-09-22): the charger only drives the red LED and the MCU can't read it. The
   product owner doesn't want a guessed value, so the red LED is the charging indicator.
 - **Deep sleep** (2026-10-09): after 1 minute (`SLEEP_AFTER_IDLE_MS`; 5 minutes felt too long) without a connected app
-  and without a jump, the sensor sleeps (EM4). It never sleeps by itself while an app is connected. The board doesn't
-  wire the IMU interrupt pins, so a timer wakes the MCU every 3 s to check the IMU's wake-up flag. Waking up for real
-  is a normal start (app reconnects); the 3 s checks don't count as starts. Off in `DEMO_MODE`.
+  and without a jump, the sensor sleeps (EM4). It never sleeps by itself while an app is connected. The active-low
+  PA05 button is the only wake source from EM4. Button wake is a normal start (the app reconnects). Off in `DEMO_MODE`.
 - **LED signals** (2026-10-09): the orange LED blinks slowly while waiting for the app, is on while connected, and
   has short patterns for going to sleep, woken up and start-up failure. Full table: `firmware/README.md`.
 - Unverified engineering choices: gyro range ±500 dps, connection interval 7.5–15 ms, advertising interval 100 ms.

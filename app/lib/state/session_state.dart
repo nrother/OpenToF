@@ -3,6 +3,7 @@ import '../domain/jump.dart';
 import '../domain/routine.dart';
 import '../domain/sensor_health.dart';
 import '../domain/timeline.dart';
+import '../domain/sensor_events.dart';
 
 /// Marks "not passed" in [SessionState.copyWith], so nullable fields can be
 /// set to null explicitly.
@@ -22,6 +23,7 @@ class SessionState {
     this.deviceInfo,
     this.protocolMismatch = false,
     this.health,
+    this.buttonPress,
   });
 
   final SensorConnectionState connection;
@@ -54,6 +56,9 @@ class SessionState {
   /// firmware does not publish it).
   final SensorHealth? health;
 
+  /// Most recent physical button press reported by the sensor.
+  final ButtonPressEvent? buttonPress;
+
   bool get isConnected => connection == SensorConnectionState.connected;
 
   /// Flight-time change of [lastJump] in ms, or null without a previous jump.
@@ -71,6 +76,7 @@ class SessionState {
     Object? deviceInfo = _keep,
     bool? protocolMismatch,
     Object? health = _keep,
+    ButtonPressEvent? buttonPress,
   }) {
     T? pick<T>(Object? v, T? current) =>
         identical(v, _keep) ? current : v as T?;
@@ -86,6 +92,7 @@ class SessionState {
       deviceInfo: pick(deviceInfo, this.deviceInfo),
       protocolMismatch: protocolMismatch ?? this.protocolMismatch,
       health: pick(health, this.health),
+      buttonPress: buttonPress ?? this.buttonPress,
     );
   }
 }

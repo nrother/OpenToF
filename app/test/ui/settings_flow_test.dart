@@ -53,7 +53,7 @@ void main() {
     final h = await AppHarness.launch(tester);
     await openSettings(h);
     expect(find.text('Version'), findsOneWidget);
-    expect(find.text('0.6.3 (5)'), findsOneWidget);
+    expect(find.text('0.9.0 (8)'), findsOneWidget);
   });
 
   testWidgets('tapping the version opens the changelog with two tabs', (
@@ -69,7 +69,14 @@ void main() {
     expect(find.widgetWithText(Tab, 'Sensor firmware'), findsOneWidget);
 
     // App tab: the bundled Changelog.md, app sections and those for both.
-    expect(find.textContaining('0.4.0'), findsWidgets);
+    // Older releases may be outside the lazily built viewport.
+    final oldRelease = find.text('0.4.0 — unreleased (2026-09-26)');
+    await tester.dragUntilVisible(
+      oldRelease,
+      find.byType(ListView),
+      const Offset(0, -300),
+    );
+    expect(oldRelease, findsOneWidget);
     expect(find.text('Sensor ↔ app protocol (breaking)'), findsWidgets);
     // Older releases are further down the (lazily built) list.
     await tester.dragUntilVisible(
@@ -361,7 +368,7 @@ void main() {
     expect(find.text('OpenToF Sensor (simulated)'), findsOneWidget);
     expect(find.text('MOCK-0001'), findsOneWidget);
     expect(find.text('0.1'), findsOneWidget);
-    expect(find.text('0.6.0'), findsOneWidget);
+    expect(find.text('0.9.0'), findsOneWidget);
     expect(find.text('MockJumpDetector'), findsOneWidget);
   });
 
@@ -391,7 +398,7 @@ void main() {
   testWidgets('no warning while app and firmware share MAJOR.MINOR', (
     tester,
   ) async {
-    final h = await AppHarness.launch(tester); // app 0.6.3, firmware 0.6.0
+    final h = await AppHarness.launch(tester); // app 0.9.0, firmware 0.9.0
     await openSettings(h);
     expect(find.text("Sensor firmware doesn't match this app"), findsNothing);
   });
@@ -403,7 +410,7 @@ void main() {
     await openSettings(h);
     expect(find.text("Sensor firmware doesn't match this app"), findsOneWidget);
     expect(
-      find.textContaining('App 0.7.0, sensor firmware 0.6.0'),
+      find.textContaining('App 0.7.0, sensor firmware 0.9.0'),
       findsOneWidget,
     );
     await tester.tap(find.text('OpenToF-Mock'));

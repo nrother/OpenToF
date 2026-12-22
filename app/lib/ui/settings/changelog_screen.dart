@@ -9,8 +9,8 @@ import '../widgets/info_widgets.dart';
 /// What changed in each version, one tab for the app and one for the sensor
 /// firmware, newest version first. Opened from the Version row in Settings.
 ///
-/// The text is the project's `Changelog.md`, bundled as an asset (see
-/// `tool/sync_changelog.dart`); it exists in English only.
+/// The text is the project's `Changelog.md`, bundled as an asset; it exists in
+/// English only.
 class ChangelogScreen extends ConsumerWidget {
   const ChangelogScreen({super.key});
 

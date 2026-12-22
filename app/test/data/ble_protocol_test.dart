@@ -137,6 +137,26 @@ void main() {
     expect(BleProtocol.foreignProtocol([]), isNull);
   });
 
+  test('button gesture notifications use the assigned wire values', () {
+    const gestures = {
+      0: ButtonPressType.short,
+      1: ButtonPressType.long,
+      2: ButtonPressType.doubleClick,
+      3: ButtonPressType.tripleClick,
+    };
+    for (final entry in gestures.entries) {
+      final press = BleProtocol.parseButtonPress([entry.key], t)!;
+      expect(press.type, entry.value);
+      expect(press.receivedAt, t);
+      expect(BleProtocol.encodeButtonPress(entry.value), [entry.key]);
+    }
+
+    expect(BleProtocol.parseButtonPress([], t), isNull);
+    expect(BleProtocol.parseButtonPress([-1], t), isNull);
+    expect(BleProtocol.parseButtonPress([4], t), isNull);
+    expect(BleProtocol.parseButtonPress([0, 1], t), isNull);
+  });
+
   test('battery level 0-100 only', () {
     expect(BleProtocol.parseBattery([0]), 0);
     expect(BleProtocol.parseBattery([100]), 100);

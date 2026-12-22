@@ -27,11 +27,10 @@ final appVersionProvider = Provider<String>(
   (ref) => throw UnimplementedError('appVersionProvider not overridden'),
 );
 
-/// The project changelog shown under Settings → Version. The asset is a copy
-/// of the repository's `Changelog.md` (`tool/sync_changelog.dart`).
+/// The project changelog shown under Settings → Version.
 final changelogProvider = FutureProvider<Changelog>(
   (ref) async => Changelog.parse(
-    await rootBundle.loadString('assets/changelog/Changelog.md'),
+    await rootBundle.loadString('../Changelog.md'),
   ),
 );
 

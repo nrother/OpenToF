@@ -64,40 +64,6 @@ class ImuSource : public ImuSampleSource {
     return true;
   }
 
-  // ---- Deep sleep ----
-
-  // Switches the IMU from measuring to its low-power "wake-up" function: accelerometer only at
-  // 26 Hz, and a latched interrupt flag that is set once the acceleration changes by more than
-  // the threshold. Call right before deep sleep; begin() is needed to measure again.
-  // Returns false if the IMU did not take the configuration
-  bool armWakeOnMotion() {
-    bool ok = writeReg(0x12, 0x01);  // CTRL3_C: software reset
-    ok = ok && writeReg(0x10, 0x20);             // CTRL1_XL: accel 26 Hz, +-2 g (gyro stays off)
-    ok = ok && writeReg(0x5B, IMU_WAKE_UP_THS);  // WAKE_UP_THS
-    ok = ok && writeReg(0x5C, IMU_WAKE_UP_DUR);  // WAKE_UP_DUR
-    ok = ok && writeReg(0x5E, 0x20);  // MD1_CFG: wake-up on INT1 (pin not connected, but
-                                      // required for the latched mode)
-    ok = ok && writeReg(0x58, 0x81);  // TAP_CFG: interrupts enabled, latched
-    delay(200);                       // let the filter settle on gravity...
-    uint8_t src;
-    return ok && _imu.readRegister(&src, 0x1B) == IMU_SUCCESS;  // ...and clear the flag it set
-  }
-
-  // After a wake-up from deep sleep: true if the IMU saw motion since armWakeOnMotion() (reading
-  // the flag clears it). Also true if the IMU does not answer, so that the caller does a normal
-  // start instead of sleeping without a working wake-up source.
-  bool motionSinceSleep() {
-    // We cannot use _imu.begin() here: This calls pinMode(OUTPUT) on the power-pin which causes
-    // the pin to glitch to LOW (see bug https://github.com/SiliconLabsSoftware/arduino/issues/209)
-    // This is not a real problem: The only other thing that _imu.begin() does it calling Wire1.begin(),
-    // which we can do here
-    Wire1.begin();
-    uint8_t value;
-    if (_imu.readRegister(&value, 0x0F) != IMU_SUCCESS || value != 0x6A) return true;  // WHO_AM_I
-    if (_imu.readRegister(&value, 0x1B) != IMU_SUCCESS) return true;                   // WAKE_UP_SRC
-    return (value & 0x08) != 0;                                                        // WU_IA
-  }
-
   void poll() override {
     // Poll the FIFO
     int16_t status = _imu.fifoGetStatus();
@@ -120,8 +86,6 @@ class ImuSource : public ImuSampleSource {
 
  private:
   LSM6DS3 _imu;
-
-  bool writeReg(uint8_t offset, uint8_t value) { return _imu.writeRegister(offset, value) == IMU_SUCCESS; }
 
   // Native data format coming from the IMU
   static constexpr int IMU_WORDS_PER_SAMPLE = 6;

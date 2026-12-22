@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:opentof_app/data/sensor/sensor.dart';
 import 'package:opentof_app/domain/chart_event.dart';
+import 'package:opentof_app/domain/sensor_events.dart';
 import 'package:opentof_app/state/providers.dart';
 import 'package:opentof_app/ui/main/jump_chart.dart';
 
@@ -11,6 +13,45 @@ ProviderContainer container(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
 
 void main() {
+  testWidgets('button presses show localized feedback', (tester) async {
+    final h = await AppHarness.launch(tester);
+
+    h.mock.emitButtonPress(ButtonPressType.short);
+    await h.advance(const Duration(milliseconds: 300));
+    expect(
+      container(tester).read(sessionProvider).buttonPress?.type,
+      ButtonPressType.short,
+    );
+    expect(find.text('Short sensor button press'), findsOneWidget);
+
+    h.mock.emitButtonPress(ButtonPressType.long);
+    await h.advance(const Duration(milliseconds: 300));
+    expect(find.text('Long sensor button press'), findsOneWidget);
+  });
+
+  testWidgets(
+    'double click shows feedback and triple click forgets the sensor',
+    (tester) async {
+      final h = await AppHarness.launch(tester);
+      final providers = container(tester);
+
+      h.mock.emitButtonPress(ButtonPressType.doubleClick);
+      await h.advance(const Duration(milliseconds: 300));
+      expect(find.text('Sensor button double-clicked'), findsOneWidget);
+      expect(providers.read(settingsProvider).isPaired, isTrue);
+
+      h.mock.emitButtonPress(ButtonPressType.tripleClick);
+      await h.advance(const Duration(seconds: 3));
+      expect(providers.read(settingsProvider).isPaired, isFalse);
+      expect(providers.read(settingsRepositoryProvider).load().isPaired, isFalse);
+      expect(h.mock.currentConnectionState, SensorConnectionState.disconnected);
+      expect(
+        find.text('Pair your OpenToF sensor to get started.'),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets(
     'without a paired sensor the app still starts on the main screen',
     (tester) async {

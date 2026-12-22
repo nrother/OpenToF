@@ -118,6 +118,7 @@ class BleSensor implements Sensor {
   static const _connectTimeout = Duration(seconds: 10);
 
   final _events = StreamController<JumpEvent>.broadcast();
+  final _buttonPresses = StreamController<ButtonPressEvent>.broadcast();
   final _battery = StreamController<int>.broadcast();
   final _health = StreamController<SensorHealth>.broadcast();
   final _unsupported = StreamController<int>.broadcast();
@@ -133,6 +134,8 @@ class BleSensor implements Sensor {
 
   @override
   Stream<JumpEvent> get events => _events.stream;
+  @override
+  Stream<ButtonPressEvent> get buttonPresses => _buttonPresses.stream;
   @override
   Stream<int> get batteryLevel => _battery.stream;
   @override
@@ -231,6 +234,25 @@ class BleSensor implements Sensor {
       }),
     );
     await event.setNotifyValue(true);
+
+    // Optional on older firmware.
+    final button = find(
+      BleProtocol.jumpService,
+      BleProtocol.buttonCharacteristic,
+    );
+    if (button != null) {
+      try {
+        _charSubs.add(
+          button.onValueReceived.listen((v) {
+            final press = BleProtocol.parseButtonPress(v, DateTime.now());
+            if (press != null) _buttonPresses.add(press);
+          }),
+        );
+        await button.setNotifyValue(true);
+      } catch (e) {
+        debugPrint('Button characteristic unavailable: $e');
+      }
+    }
 
     if (battery != null) {
       _charSubs.add(
@@ -351,6 +373,7 @@ class BleSensor implements Sensor {
   Future<void> dispose() async {
     await disconnect();
     await _events.close();
+    await _buttonPresses.close();
     await _battery.close();
     await _health.close();
     await _unsupported.close();

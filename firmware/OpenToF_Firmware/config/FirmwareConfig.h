@@ -35,7 +35,7 @@
 // Deep sleep. Disabled in DEMO_MODE and SERIAL_REPLAY_MODE.
 // ============================================================================
 
-// 1 = go to deep sleep when nothing happens, wake up again when the device is shaken/hit.
+// 1 = go to deep sleep when nothing happens; PA05 is the wake source.
 #define DEEP_SLEEP_ENABLED 1
 
 #define DEEP_SLEEP_ACTIVE (DEEP_SLEEP_ENABLED && !DEMO_MODE && !SERIAL_REPLAY_MODE)
@@ -43,22 +43,18 @@
 // Sleep after this long without a BLE connection and without a takeoff/landing.
 #define SLEEP_AFTER_IDLE_MS 60000UL
 
-// While asleep, wake up this often to ask the IMU whether it saw motion.
-#define SLEEP_POLL_INTERVAL_MS 3000
-
-// How hard the device must be moved to wake up (IMU registers, see the LSM6DS3TR-C datasheet).
-// WAKE_UP_THS: threshold in steps of 2 g / 64 = 31 mg (0x01..0x3F). Lower = more sensitive.
-// WAKE_UP_DUR: 0x00 = a single sample above the threshold wakes; 0x20/0x40/0x60 = it must stay
-//              above for 1/2/3 more samples (less sensitive to short knocks).
-#define IMU_WAKE_UP_THS 0x02
-#define IMU_WAKE_UP_DUR 0x00
+// Button press handling (PA05, active low).
+#define BUTTON_DEBOUNCE_MS 50UL
+#define BUTTON_SHORT_PRESS_MAX_MS 500UL
+#define BUTTON_CLICK_GAP_MS 350UL
+#define BUTTON_SLEEP_HOLD_MS 4000UL
 
 // ============================================================================
 // Device identity (exposed over BLE)
 // Every string must be at most DIS_STRING_MAX (32) bytes.
 // ============================================================================
 
-#define FIRMWARE_VERSION "0.8.0"    // Firmware Revision String; bump on every release
+#define FIRMWARE_VERSION "0.9.0"    // Firmware Revision String; bump on every release
 #define HARDWARE_REVISION "0.1"     // Hardware Revision String; change with the PCB/board
 #define MANUFACTURER_NAME "OpenToF"
 #define MODEL_NUMBER "OpenToF Sensor"
@@ -88,6 +84,7 @@
 #define BATTERY_SENSE_PIN PD4
 #define RF_SWITCH_POWER_PIN PB5
 #define RF_SWITCH_PIN PB4  // LOW = onboard antenna
+#define BUTTON_PIN PA5
 
 #define BATTERY_INTERVAL_MS 30000UL
 

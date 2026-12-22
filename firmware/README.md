@@ -46,10 +46,9 @@ free function in the `.ino` must not use a sketch-defined type in its signature.
 | `DEMO_MODE` | 0 | 1 = send simulated takeoff and landing events instead of reading the IMU; for testing the app without a trampoline. Disables deep sleep. |
 | `SERIAL_REPLAY_MODE` | 0 | Set to 1 to read IMU samples from Serial instead of the onboard IMU; disables deep sleep. |
 | `DEBUG_SERIAL` | 1 | Diagnostic messages over serial (115200 baud); 0 compiles them out |
-| `DEEP_SLEEP_ENABLED` | 1 | Sleep when idle, wake up on motion |
+| `DEEP_SLEEP_ENABLED` | 1 | Sleep when idle; wake from deep sleep with the PA05 button |
 | `SLEEP_AFTER_IDLE_MS` | 60 s | Idle time (no app connected, no jump) before sleeping |
-| `SLEEP_POLL_INTERVAL_MS` | 3 s | How often the sleeping sensor checks for motion |
-| `IMU_WAKE_UP_THS` / `_DUR` | 0x02 / 0x00 | How hard it must be moved to wake up |
+| Button timings | 0.5 s / 350 ms / 4 s | Release before 0.5 s = short; gaps under 350 ms group short presses; release from 0.5–4 s = long; hold over 4 s = deep sleep |
 | `FIRMWARE_VERSION` | | Bump on every release (see "Releasing" in the root README) |
 
 ### Replaying recorded IMU data
@@ -88,10 +87,16 @@ and [`../docs/PROTOCOL.md`](../docs/PROTOCOL.md).
 
 `core/DeepSleep.h` explains the details in its header comment; read it before touching the IMU or pin setup.
 
-- The sensor sleeps (EM4) after `SLEEP_AFTER_IDLE_MS` without a connected app and without a jump.
-  It goes through `sleepNow()` in the `.ino`.
-- The IMU's interrupt pins are not wired, so a timer wakes the MCU every `SLEEP_POLL_INTERVAL_MS` to read the IMU's
-  wake-up flag. Each wake-up is a reset.
+- The sensor sleeps (EM4) after `SLEEP_AFTER_IDLE_MS` without a connected app and without a jump, or as soon as the
+  button has been continuously held for more than 4 seconds. The active-low PA05 button is the only wake source
+  from deep sleep. EM4 entry waits for release because a held-low PA05 would immediately wake the MCU.
+- Before sleep, the firmware explicitly disconnects an active BLE central and gives the controller time to process
+  the disconnect before shutting down the BLE stack.
+- One, two, or three short presses produce a single, double, or triple-click notification. The app shows brief
+  feedback on a double click and unpairs on a triple click. A long press is reported on release. The firmware also
+  logs these gestures when `DEBUG_SERIAL` is enabled.
+- The button wakes the MCU directly through EM4WU0; there are no periodic wakeups and the IMU is powered off during
+  sleep.
 - Anything added to `setup()` must come after the wake check at its top, and nothing before that check may call
   `pinMode()` on `IMU_POWER_PIN` (PD5): it would glitch the IMU's power and reset it.
 - **Flashing a sleeping sensor** fails with "cannot read IDR". Retry the upload a few times, shake the sensor first,
@@ -111,9 +116,9 @@ in `app/lib/l10n/`). When a signal or timing changes here, change it there too.
 | --- | --- | --- | --- |
 | Slow blinking | 0.3 s on, 0.7 s off, repeating | Awake and waiting for the app to connect. | Connect with the app. |
 | On, steady | on all the time | The app is connected. The sensor does not go to sleep by itself in this state. | — |
-| 6 quick blinks, then off | 0.15 s on, 0.15 s off, 6 times (1.8 s) | Going to deep sleep now: no app was connected and no jump was detected for 1 minute (`SLEEP_AFTER_IDLE_MS`). | Shake or hit the sensor to wake it up. |
-| Off | off all the time | Deep sleep. The sensor checks for motion every 3 s (`SLEEP_POLL_INTERVAL_MS`). | Shake or hit the sensor: it answers within about 4 s. |
-| 3 short blinks, then slow blinking | 0.08 s on, 0.08 s off, 3 times (0.5 s) | Woke up from deep sleep because it was moved. | Connect with the app. |
+| 6 quick blinks, then off | 0.15 s on, 0.15 s off, 6 times (1.8 s) | Going to deep sleep now: no app was connected and no jump was detected for 1 minute (`SLEEP_AFTER_IDLE_MS`). | Press the sensor button to wake it. |
+| Off | off all the time | Deep sleep. The sensor waits for the PA05 button; the IMU is powered off. | Press the sensor button to wake it. |
+| 3 short blinks, then slow blinking | 0.08 s on, 0.08 s off, 3 times (0.5 s) | Woke up from deep sleep. | Connect with the app. |
 | Fast blinking without stopping | 0.1 s on, 0.1 s off, forever | Start-up failed: either Bluetooth or the motion sensor (IMU) did not start. The sensor does not work and does not sleep. | Press reset or power-cycle. The serial log says which one (`BLE init failed` / `IMU init failed`). |
 | On, steady, but the app cannot find the sensor | on all the time | Held awake for flashing: pin D1 was low during a reset. The firmware is not running. | Release D1 and press reset. |
 
@@ -149,7 +154,7 @@ Standalone sketches, not part of the main firmware and without a version number:
 | Sketch | Purpose |
 |---|---|
 | `datalogger/` | Streams raw IMU samples (binary, 921600 baud) for recording data; read them with `../software/dump_data.py` and plot with `../software/visualizer/plot.py`. Send `r` to clear the FIFO. |
-| `deep_sleep_test/` | Experiments for deep sleep / wake on motion, including the attempt to read the IMU before `main()` |
+| `deep_sleep_test/` | Standalone deep-sleep and early-startup experiments; not used by the main firmware |
 | `ble_test/` | Early BLE test with the "BLE (Silabs)" stack (random flight times); superseded by `DEMO_MODE` |
 
 Datasheets for the board, IMU and battery are in [`../docs/hardware/`](../docs/hardware/).
