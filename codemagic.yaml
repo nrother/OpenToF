@@ -48,6 +48,8 @@ workflows:
     instance_type: mac_mini_m2 # better: linux_x2, but not in free tier
     max_build_duration: 120
 
+    working_directory: app
+
     environment:
       flutter: stable
 
